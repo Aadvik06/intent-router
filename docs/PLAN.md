@@ -1,0 +1,104 @@
+# Plan
+
+Work one milestone at a time, in order. Each milestone ends with a **definition of done (DoD)**. Tick the box only when the DoD is met and the owner agrees.
+
+Rough timeline: about 3 weeks part-time. Week 1 = M0 to M4, week 2 = M5 to M6, week 3 = M7 to M9.
+
+---
+
+## [ ] M0. Repo setup (docs only)
+
+Write the docs, folder layout, `.gitignore`, license. No code.
+
+**DoD:** `README.md`, `CLAUDE.md`, everything in `docs/`, folder READMEs, `.gitignore`, `LICENSE` exist; the owner has read them and committed.
+
+## [ ] M1. Environment and data
+
+- `pyproject.toml` with the first dependencies (torch, transformers, datasets, scikit-learn, ruff, pytest). Pin versions after installing.
+- A data module in `src/intent_router/` that loads Banking77 from the Hugging Face Hub, makes a **fixed, seeded 90/10 train/validation split** of the official train set, and leaves the official test set untouched.
+- Save the label list (77 names, in a fixed order) to a small JSON file that every later component reads.
+- A short data report: counts per split, messages per intent (min/max), message length in tokens (p50/p95/max). This decides the max sequence length.
+
+**DoD:** `pytest` passes a test that checks split sizes, no overlap between splits, and 77 labels. Data report numbers written into `docs/DATA.md`.
+
+## [ ] M2. Fine-tune the model
+
+- `training/train.py`: fine-tune `distilbert-base-uncased` for 77-way classification with the Hugging Face `Trainer` (or a plain PyTorch loop). FP16 on the RTX 4050. Fixed seed. Pick epochs and learning rate on **validation** only.
+- Save: checkpoint to `models/` (git-ignored), and a metrics JSON (validation and test accuracy, macro-F1, training time, GPU, versions) to `benchmarks/results/`.
+- A Colab notebook version as backup.
+
+**DoD:** a checkpoint that loads in a fresh Python session and reproduces the saved test accuracy exactly. The number is recorded, whatever it is.
+
+## [ ] M3. Benchmark harness and PyTorch baseline
+
+- One harness in `src/intent_router/bench/` that every backend plugs into through the same small interface (`load()`, `predict(batch_of_texts) -> logits`).
+- Follows every rule in `docs/BENCHMARKING.md` (warm-up, repeats, fixed threads, batch sizes, real messages, JSON output).
+- Measure PyTorch FP32 on the M1 CPU. Measure PyTorch CUDA FP32 and FP16 on the RTX 4050.
+
+**DoD:** results JSON for each run; a small script that turns all result files into the README table.
+
+## [ ] M4. ONNX export and CPU backends
+
+- Export the checkpoint to ONNX with dynamic batch and sequence axes (`optimum-onnx` or `torch.onnx.export`; record which in `docs/DECISIONS.md`).
+- **Parity test** vs PyTorch on the full test set (see tolerances in `docs/BENCHMARKING.md`).
+- Backends on the M1: ONNX Runtime FP32 (graph optimizations on), ONNX Runtime **dynamic INT8**, OpenVINO FP32 from the same `.onnx` file. Optional: OpenVINO INT8 via NNCF.
+- Record model file sizes.
+
+**DoD:** parity tests pass; results JSON for each backend; README table updated with real numbers.
+
+## [ ] M5. Profiling
+
+- ONNX Runtime built-in profiler on the M1: which operators take the most time (MatMul, attention, LayerNorm, etc.). A chart in `docs/` from the profile JSON.
+- Latency vs input length sweep (for example 8, 16, 32, 64, 128 tokens).
+- Dynamic padding (pad to the longest in the batch) vs fixed padding to 128.
+- On the RTX 4050: one PyTorch profiler or Nsight Systems trace of a batch.
+
+**DoD:** `docs/PROFILING.md` with charts and a few plain-language findings, each backed by a results file.
+
+## [ ] M6. C++ client
+
+- `cpp/` with CMake, linking the prebuilt ONNX Runtime release for macOS arm64.
+- A minimal **WordPiece tokenizer** in C++ (lowercase, basic punctuation split, greedy longest-match WordPiece using `vocab.txt`).
+- **Tokenizer parity test**: C++ token IDs must exactly match the Python tokenizer on every test message (mismatches listed and explained if any are accepted).
+- A CLI: reads a message, prints the intent and confidence; a `--bench` mode that reports p50/p95 like the Python harness.
+
+**DoD:** builds from a clean clone with documented commands; tokenizer parity 100% (or documented exceptions); predictions match Python ONNX Runtime; C++ latency in the README table.
+
+## [ ] M7. Serving
+
+- `serving/`: FastAPI app with `POST /classify` (one or many messages), `GET /health`. Pydantic request/response models.
+- A **micro-batcher**: requests wait in a queue up to `max_batch_size` (for example 16) or `max_wait_ms` (for example 5 ms), whichever comes first, then run as one batch. Both settings in config.
+- Confidence threshold: below it, `route` = `"review"`, else `"auto"`. Threshold chosen on the validation set.
+- `Dockerfile` (CPU image; a CUDA image for the 4050 via WSL2 is a stretch).
+- **Load test** with Locust: throughput and p50/p95/p99 latency at several concurrency levels, batching off vs on, CPU (M1) and GPU (4050).
+
+**DoD:** `docker run` serves the model; load-test results JSON and a chart; a short write-up of the latency vs throughput trade-off.
+
+## [ ] M8. CI
+
+GitHub Actions on every push and pull request:
+- `ruff` lint and format check.
+- `pytest` unit tests.
+- Tokenizer parity (Python vs C++).
+- **Accuracy gate**: download the published ONNX INT8 model, run a fixed subset of the test set, fail if accuracy drops below a set threshold or if ONNX vs PyTorch parity breaks.
+- Docker image build. C++ build.
+
+**DoD:** green CI badge in the README; a deliberately broken change makes the gate fail (show it once, then revert).
+
+## [ ] M9. Publish
+
+- Publish the checkpoint and ONNX files (GitHub Release or Hugging Face Hub).
+- README: final results table, charts, how to reproduce, limitations, what was learned.
+- Short "results summary" for the owner's notes.
+
+**DoD:** a fresh clone can download the model and reproduce at least one row of the table by following the README.
+
+---
+
+## Stretch ideas (only after M9)
+
+- A smaller model (MiniLM) for a size vs accuracy comparison.
+- OpenVINO as a server backend option.
+- TensorRT INT8 on the 4050 with calibration.
+- Prometheus `/metrics` endpoint.
+- CUDA Docker image and C++ build on Windows.

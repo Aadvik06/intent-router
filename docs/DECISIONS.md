@@ -1,0 +1,59 @@
+# Design decisions
+
+A short log of what was decided and why. Add a new entry (or mark an old one "Replaced by D-x") whenever a decision changes. Newest decisions go at the bottom.
+
+---
+
+### D-1. Problem: customer-support intent classification (Dec 7 2026)
+
+**Decision:** classify bank support messages into intents.
+**Why:** it is a real, common production task (routing, prioritizing, deflecting cheap cases away from an LLM), so speed and cost per request matter, which is exactly what this repo is about. Short text inputs keep the model small enough for a laptop.
+**Considered:** an on-device wake-word model (Speech Commands), a litter detector (TACO), a taxi ETA model (NYC TLC). Wake word fit low-power C++ well but made the serving and batching part feel forced; the litter detector needed more GPU than a free tier for good results; the ETA model had little deep-learning inference work.
+
+### D-2. Dataset: Banking77 (Dec 7 2026)
+
+**Decision:** PolyAI Banking77, CC BY 4.0, 13,083 messages, 77 intents.
+**Why:** realistic support messages, fine-grained classes (some intents are close, which makes accuracy meaningful), an open license that allows public use with attribution, and it is small enough to train in minutes.
+
+### D-3. Model: `distilbert-base-uncased` (Dec 7 2026)
+
+**Decision:** fine-tune DistilBERT (about 66M parameters, Apache 2.0).
+**Why:** a real transformer (so attention, MatMul and LayerNorm costs show up in profiling), small enough for an M1 CPU and a 6 GB GPU, widely supported by ONNX export, ONNX Runtime, OpenVINO and TensorRT, and uses a simple WordPiece tokenizer that is practical to rewrite in C++.
+**Considered:** BERT-base (twice as big, slower on CPU for little gain here), MiniLM (smaller; kept as a stretch comparison).
+
+### D-4. ONNX as the common format (Dec 7 2026)
+
+**Decision:** export once to ONNX; every non-PyTorch backend loads the same `.onnx` file.
+**Why:** one artifact, many engines (ONNX Runtime CPU/CUDA/TensorRT, OpenVINO, C++). It makes the comparison fair and is the industry-standard hand-off format between training and deployment.
+**Open:** export tool (`optimum-onnx` vs `torch.onnx.export`). Decide in M4 and record here.
+
+### D-5. Hardware (Dec 7 2026)
+
+**Decision:** train on the owner's RTX 4050 Laptop GPU; benchmark on the M1 CPU and the RTX 4050; Colab only as a training backup; CI never produces published speed numbers.
+**Why:** two very different targets (ARM CPU vs NVIDIA GPU) make the results more interesting and closer to real deployment choices. Shared CI runners are too noisy for timing.
+
+### D-6. No employer resources (Dec 7 2026)
+
+**Decision:** only public data and the owner's personal machines. No employer GPUs, data, or code.
+**Why:** keeps ownership of a public repo clear and avoids breaking any workplace usage rules.
+
+### D-7. Quantization approach (Dec 7 2026, may change)
+
+**Decision:** CPU: ONNX Runtime dynamic INT8 first (no calibration data needed). GPU: FP16. TensorRT INT8 is a stretch.
+**Why:** dynamic INT8 is the simplest quantization that works well for transformers on CPU. Results on ARM may be modest; they will be reported as measured.
+
+### D-8. Own C++ tokenizer (Dec 7 2026)
+
+**Decision:** write a minimal WordPiece tokenizer in C++ instead of pulling in a tokenizer library.
+**Why:** it keeps the C++ client dependency-light, is a good learning exercise, and the parity test against the Python tokenizer is a clear correctness story.
+**Risk:** edge cases (accents, Chinese characters, unusual punctuation). Banking77 is English, so a reduced version is acceptable if the parity test passes on the whole test set.
+
+### D-9. Micro-batching in the server (Dec 7 2026)
+
+**Decision:** an asyncio queue that flushes at `max_batch_size` or `max_wait_ms`.
+**Why:** shows the classic serving trade-off (throughput vs added latency) with real load-test numbers, and is how production inference servers work.
+
+### D-10. CI accuracy gate (Dec 7 2026)
+
+**Decision:** CI runs the published INT8 ONNX model on a fixed test subset and fails below a threshold; plus ONNX vs PyTorch parity.
+**Why:** protects against silent accuracy regressions from export, quantization, tokenizer or preprocessing changes.

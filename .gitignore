@@ -1,0 +1,54 @@
+# Private notes for Claude Code (never commit)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Secrets
+.env
+*.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Data and models (published via GitHub Releases / Hugging Face Hub, not git)
+data/
+models/
+*.onnx
+*.onnx.data
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.engine
+*.plan
+*.trt
+openvino_ir/
+*.xml.bin
+
+# Profiling and logs
+*.prof
+onnxruntime_profile_*.json
+*.nsys-rep
+*.qdrep
+logs/
+runs/
+wandb/
+
+# C++ build
+cpp/build/
+build/
+cmake-build-*/
+third_party/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
