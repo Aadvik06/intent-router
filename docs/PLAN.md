@@ -25,9 +25,12 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 
 - `training/train.py`: fine-tune `distilbert-base-uncased` for 77-way classification with the Hugging Face `Trainer` (or a plain PyTorch loop). FP16 on the RTX 4050. Fixed seed. Pick epochs and learning rate on **validation** only.
 - Save: checkpoint to `models/` (git-ignored), and a metrics JSON (validation and test accuracy, macro-F1, training time, GPU, versions) to `benchmarks/results/`.
+- **Per-class report:** precision, recall, F1 and support for each of the 77 intents (scikit-learn `classification_report`), saved in the same metrics JSON.
+- **Error analysis:** a confusion matrix on the test set, saved as raw counts in the results JSON plus a chart in `docs/`, and a short list of the most-confused intent pairs. Check whether errors fall mostly between similar intents, as `docs/DATA.md` expects.
+- Error analysis is done **after** hyperparameters are frozen. It is for reporting only and must not feed back into tuning (test-set rule).
 - A Colab notebook version as backup.
 
-**DoD:** a checkpoint that loads in a fresh Python session and reproduces the saved test accuracy exactly. The number is recorded, whatever it is.
+**DoD:** a checkpoint that loads in a fresh Python session and reproduces the saved test accuracy exactly. The number is recorded, whatever it is. The metrics JSON includes the per-class report and confusion matrix; the chart and most-confused pairs are in `docs/`.
 
 ## [ ] M3. Benchmark harness and PyTorch baseline
 
