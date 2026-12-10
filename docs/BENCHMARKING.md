@@ -8,7 +8,7 @@ Every speed or accuracy number in this repo must follow these rules. If a run br
 - **Throughput**: messages per second at each batch size.
 - **Accuracy and macro-F1** on the official test set (3,080 messages).
 - **Model file size** on disk (MB).
-- **Server metrics** (M7): requests/second and p50/p95/p99 end-to-end latency at several concurrency levels.
+- **Server metrics** (M7): requests/second and p50/p95/p99 end-to-end latency at several concurrency levels. Record whether the server ran natively or in Docker (`"run_mode"`); Docker on macOS runs inside a Linux VM, so the two are not comparable.
 
 Be explicit about what is timed: **tokenization included or not**. Report "model only" as the main number and "end-to-end (tokenize + model)" as a second number.
 
@@ -33,6 +33,12 @@ Be explicit about what is timed: **tokenization included or not**. Report "model
 - **RTX 4050 laptop:** plugged in, best-performance power mode, note the GPU clock/temperature if possible (laptop GPUs slow down when hot). Let the GPU cool between long runs.
 - Never publish timings from CI runners or Colab CPU.
 
+## Precision settings
+
+- **PyTorch FP16:** record the method in `settings.fp16_method`: `"half"` (`model.half()`, everything FP16) or `"autocast"` (`torch.autocast`, some ops kept in FP32).
+- **OpenVINO FP32:** set the inference precision hint to FP32 explicitly and record it in `settings.inference_precision`. The ARM CPU plugin may default to FP16, which would make an "FP32" run not actually FP32. Check the default for the installed version.
+- **ONNX Runtime FP16:** record how the `.onnx` file was converted to FP16 (tool and options).
+
 ## Parity tolerances
 
 A backend counts as correct only if, on the full test set:
@@ -41,16 +47,26 @@ A backend counts as correct only if, on the full test set:
 - **FP16 / INT8 backends:** label agreement with PyTorch FP32 of at least **99%** (record the actual value), and the accuracy change vs FP32 is reported.
 - **C++ tokenizer:** token IDs match the Python tokenizer **exactly** on every test message.
 
+In CI, the PyTorch reference is the committed reference logits in `tests/fixtures/` (fixed seeded test subset), not a live PyTorch run (D-13). The rules above still apply, on that subset.
+
 ## Result file format
 
-Every run writes one JSON file to `benchmarks/results/`, named `<date>_<machine>_<backend>_<precision>.json`, containing at least:
+Every run writes one JSON file to `benchmarks/results/`, named `<date>_<time>_<machine>_<experiment>_<backend>_<precision>.json` (D-12), for example `2026-12-15_1432_m1_benchmark_onnxruntime_int8.json`.
+
+- `machine`: a short tag, `m1` or `rtx4050`.
+- `experiment`: `training` (M2 metrics), `benchmark` (harness runs), `sweep` (M5 length/padding experiments), `loadtest` (M7).
+
+Each file contains at least the fields below. Training and load-test files keep the shared fields (date, commit, machine, versions, settings) and add their own results in place of the latency fields.
 
 ```json
 {
   "date": "YYYY-MM-DD",
+  "time": "HH:MM",
+  "experiment": "benchmark",
   "git_commit": "abc1234",
   "machine": "Apple M1 MacBook Air | RTX 4050 Laptop (WSL2)",
   "os": "...",
+  "run_mode": "native",
   "backend": "onnxruntime",
   "precision": "int8",
   "versions": {"python": "...", "onnxruntime": "...", "torch": "..."},

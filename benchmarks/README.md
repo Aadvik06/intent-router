@@ -1,5 +1,5 @@
 # benchmarks
 
-- `results/`: one JSON file per measured run, following the format in `docs/BENCHMARKING.md`. These are small and **are committed**, because every number in the README must trace back to one of them.
+- `results/`: one JSON file per measured run, named `<date>_<time>_<machine>_<experiment>_<backend>_<precision>.json` and following the format in `docs/BENCHMARKING.md`. These are small and **are committed**, because every number in the README must trace back to one of them.
 - Benchmark configs (batch sizes, threads, iterations) live here once the harness exists (M3).
 - A script will build the README results table from `results/`. Never edit table numbers by hand.

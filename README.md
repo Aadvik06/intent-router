@@ -37,16 +37,20 @@ Training a classifier is the easy part. This project is about **everything after
 
 *Filled in only from measured runs. Every number will link to a results file in [`benchmarks/results/`](benchmarks/results/).*
 
-| Hardware | Backend | Precision | Model size | p50 latency (batch 1) | p95 latency (batch 1) | Throughput | Test accuracy |
+| Hardware | Backend | Precision | Model size (MB) | p50 latency, batch 1 (ms) | p95 latency, batch 1 (ms) | Throughput, batch 32 (msgs/s) | Test accuracy |
 |---|---|---|---|---|---|---|---|
 | Apple M1 CPU | PyTorch | FP32 | | | | | |
 | Apple M1 CPU | ONNX Runtime | FP32 | | | | | |
 | Apple M1 CPU | ONNX Runtime | INT8 | | | | | |
 | Apple M1 CPU | OpenVINO | FP32 | | | | | |
 | Apple M1 CPU | C++ ONNX Runtime | FP32 | | | | | |
+| RTX 4050 Laptop | PyTorch CUDA | FP32 | | | | | |
 | RTX 4050 Laptop | PyTorch CUDA | FP16 | | | | | |
+| RTX 4050 Laptop | ONNX Runtime CUDA | FP32 | | | | | |
 | RTX 4050 Laptop | ONNX Runtime CUDA | FP16 | | | | | |
 | RTX 4050 Laptop | ONNX Runtime TensorRT | FP16 | | | | | |
+
+Latency and throughput are **model only** (tokenization not included). End-to-end numbers (tokenize + model) are in each results file. Speedups are always against PyTorch FP32 on the same machine.
 
 How these are measured: [`docs/BENCHMARKING.md`](docs/BENCHMARKING.md).
 

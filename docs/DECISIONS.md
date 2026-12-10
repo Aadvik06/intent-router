@@ -53,7 +53,23 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 **Decision:** an asyncio queue that flushes at `max_batch_size` or `max_wait_ms`.
 **Why:** shows the classic serving trade-off (throughput vs added latency) with real load-test numbers, and is how production inference servers work.
 
-### D-10. CI accuracy gate (Dec 7 2026)
+### D-10. CI accuracy gate (Dec 7 2026) — Replaced by D-13
 
 **Decision:** CI runs the published INT8 ONNX model on a fixed test subset and fails below a threshold; plus ONNX vs PyTorch parity.
 **Why:** protects against silent accuracy regressions from export, quantization, tokenizer or preprocessing changes.
+
+### D-11. Label file location (Dec 10 2026)
+
+**Decision:** the 77 labels, in fixed order, live in `src/intent_router/labels.json`, committed to git.
+**Why:** Python, the C++ client, the server and CI all read it, so it cannot live in the git-ignored `data/` folder. It is tiny and is not model weights or data, so committing it does not break the no-large-files rule.
+
+### D-12. Result file naming (Dec 10 2026)
+
+**Decision:** result files are named `<date>_<time>_<machine>_<experiment>_<backend>_<precision>.json`, and every file has an `"experiment"` field (`training`, `benchmark`, `sweep`, `loadtest`).
+**Why:** the earlier `<date>_<machine>_<backend>_<precision>` pattern collided when the same backend ran twice in a day, and had no place for training metrics, sweeps or load tests.
+
+### D-13. CI accuracy gate with a pre-release model and reference logits (Dec 10 2026)
+
+**Decision:** after M4, publish the ONNX files as a GitHub pre-release. CI downloads the INT8 model by its fixed version link, checks its SHA-256 checksum, runs a fixed seeded test subset, and compares against PyTorch FP32 reference logits generated once locally and committed under `tests/fixtures/`. CI does not install PyTorch. The accuracy threshold is the measured accuracy of that model on that subset minus a small fixed margin; it is set from the frozen model, not tuned.
+**Why:** D-10 depended on a model that was only published in M9, after CI (M8), and would have needed PyTorch plus the full checkpoint in every CI run. The reference outputs only change when the model changes, so computing them once is just as strict and much faster.
+**Limits:** the gate catches tokenizer, preprocessing, label-order, runtime-version and serving regressions. It does not re-export, so export or quantization bugs are caught by the local M4 parity test instead. Retraining or re-exporting means publishing a new model version and updating the reference logits and checksums in the same change.

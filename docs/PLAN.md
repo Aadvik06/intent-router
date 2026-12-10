@@ -16,7 +16,7 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 
 - `pyproject.toml` with the first dependencies (torch, transformers, datasets, scikit-learn, ruff, pytest). Pin versions after installing.
 - A data module in `src/intent_router/` that loads Banking77 from the Hugging Face Hub, makes a **fixed, seeded 90/10 train/validation split** of the official train set, and leaves the official test set untouched.
-- Save the label list (77 names, in a fixed order) to a small JSON file that every later component reads.
+- Save the label list (77 names, in a fixed order) to `src/intent_router/labels.json`. It is committed (not in the git-ignored `data/`), because every later component reads it: Python, the C++ client, the server and CI (D-11).
 - A short data report: counts per split, messages per intent (min/max), message length in tokens (p50/p95/max). This decides the max sequence length.
 
 **DoD:** `pytest` passes a test that checks split sizes, no overlap between splits, and 77 labels. Data report numbers written into `docs/DATA.md`.
@@ -24,7 +24,8 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 ## [ ] M2. Fine-tune the model
 
 - `training/train.py`: fine-tune `distilbert-base-uncased` for 77-way classification with the Hugging Face `Trainer` (or a plain PyTorch loop). FP16 on the RTX 4050. Fixed seed. Pick epochs and learning rate on **validation** only.
-- Save: checkpoint to `models/` (git-ignored), and a metrics JSON (validation and test accuracy, macro-F1, training time, GPU, versions) to `benchmarks/results/`.
+- Save: checkpoint to `models/` (git-ignored), and a metrics JSON (validation and test accuracy, macro-F1, training time, GPU, versions) to `benchmarks/results/`, with `"experiment": "training"` (naming in `docs/BENCHMARKING.md`).
+- **Evaluate in FP32.** Training uses FP16 mixed precision; all reported accuracy comes from an FP32 evaluation pass, so the reload check in the DoD compares like with like.
 - **Per-class report:** precision, recall, F1 and support for each of the 77 intents (scikit-learn `classification_report`), saved in the same metrics JSON.
 - **Error analysis:** a confusion matrix on the test set, saved as raw counts in the results JSON plus a chart in `docs/`, and a short list of the most-confused intent pairs. Check whether errors fall mostly between similar intents, as `docs/DATA.md` expects.
 - Error analysis is done **after** hyperparameters are frozen. It is for reporting only and must not feed back into tuning (test-set rule).
@@ -36,7 +37,7 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 
 - One harness in `src/intent_router/bench/` that every backend plugs into through the same small interface (`load()`, `predict(batch_of_texts) -> logits`).
 - Follows every rule in `docs/BENCHMARKING.md` (warm-up, repeats, fixed threads, batch sizes, real messages, JSON output).
-- Measure PyTorch FP32 on the M1 CPU. Measure PyTorch CUDA FP32 and FP16 on the RTX 4050.
+- Measure PyTorch FP32 on the M1 CPU. Measure PyTorch CUDA FP32 and FP16 on the RTX 4050. Record how FP16 is done (`model.half()` or `torch.autocast`) in the results JSON.
 
 **DoD:** results JSON for each run; a small script that turns all result files into the README table.
 
@@ -45,9 +46,13 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 - Export the checkpoint to ONNX with dynamic batch and sequence axes (`optimum-onnx` or `torch.onnx.export`; record which in `docs/DECISIONS.md`).
 - **Parity test** vs PyTorch on the full test set (see tolerances in `docs/BENCHMARKING.md`).
 - Backends on the M1: ONNX Runtime FP32 (graph optimizations on), ONNX Runtime **dynamic INT8**, OpenVINO FP32 from the same `.onnx` file. Optional: OpenVINO INT8 via NNCF.
+- OpenVINO: set the inference precision to FP32 explicitly (`INFERENCE_PRECISION_HINT`). Its ARM CPU plugin may default to FP16; check the default for the installed version and record it.
+- GPU backends on the RTX 4050: ONNX Runtime CUDA EP (FP32 and FP16) and TensorRT EP (FP16).
 - Record model file sizes.
+- **Reference logits for CI:** run PyTorch FP32 once on a fixed, seeded subset of the test set (for example 200 messages) and commit the logits, labels and message IDs under `tests/fixtures/` (D-13).
+- **Pre-release:** once parity passes, publish the ONNX FP32 and INT8 files as a GitHub pre-release (for example `model-v0.1`) and commit their SHA-256 checksums, so CI (M8) has a fixed model to download (D-13).
 
-**DoD:** parity tests pass; results JSON for each backend; README table updated with real numbers.
+**DoD:** parity tests pass; results JSON for each backend; README table updated with real numbers; reference logits committed; pre-release published with checksums in the repo.
 
 ## [ ] M5. Profiling
 
@@ -60,8 +65,8 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 
 ## [ ] M6. C++ client
 
-- `cpp/` with CMake, linking the prebuilt ONNX Runtime release for macOS arm64.
-- A minimal **WordPiece tokenizer** in C++ (lowercase, basic punctuation split, greedy longest-match WordPiece using `vocab.txt`).
+- `cpp/` with CMake, linking the prebuilt ONNX Runtime release. Build on macOS arm64 first, but CMake picks the right ONNX Runtime download per platform (macOS arm64, Linux x86_64) from the start, because CI builds on Linux.
+- A minimal **WordPiece tokenizer** in C++ (lowercase, basic punctuation split, greedy longest-match WordPiece using `vocab.txt`), built as its own small library that does not depend on ONNX Runtime, so its parity test can run on its own (including in CI).
 - **Tokenizer parity test**: C++ token IDs must exactly match the Python tokenizer on every test message (mismatches listed and explained if any are accepted).
 - A CLI: reads a message, prints the intent and confidence; a `--bench` mode that reports p50/p95 like the Python harness.
 
@@ -73,7 +78,7 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 - A **micro-batcher**: requests wait in a queue up to `max_batch_size` (for example 16) or `max_wait_ms` (for example 5 ms), whichever comes first, then run as one batch. Both settings in config.
 - Confidence threshold: below it, `route` = `"review"`, else `"auto"`. Threshold chosen on the validation set.
 - `Dockerfile` (CPU image; a CUDA image for the 4050 via WSL2 is a stretch).
-- **Load test** with Locust: throughput and p50/p95/p99 latency at several concurrency levels, batching off vs on, CPU (M1) and GPU (4050).
+- **Load test** with Locust: throughput and p50/p95/p99 latency at several concurrency levels, batching off vs on, CPU (M1) and GPU (4050). GPU load tests run natively in WSL2 (the CUDA Docker image is a stretch). Every load-test result records whether the server ran natively or in Docker, because Docker on macOS runs inside a Linux VM and adds overhead.
 
 **DoD:** `docker run` serves the model; load-test results JSON and a chart; a short write-up of the latency vs throughput trade-off.
 
@@ -83,14 +88,15 @@ GitHub Actions on every push and pull request:
 - `ruff` lint and format check.
 - `pytest` unit tests.
 - Tokenizer parity (Python vs C++).
-- **Accuracy gate**: download the published ONNX INT8 model, run a fixed subset of the test set, fail if accuracy drops below a set threshold or if ONNX vs PyTorch parity breaks.
+- **Accuracy gate** (D-13): download the INT8 model from the M4 pre-release by its fixed version link, verify its SHA-256 checksum, run the fixed test subset, and fail if accuracy drops below the threshold or if label agreement with the committed PyTorch reference logits falls below the INT8 parity rule. CI does not install PyTorch.
+- Export parity (re-exporting from PyTorch) is **not** checked in CI; it stays a local test, run whenever the model is re-exported.
 - Docker image build. C++ build.
 
 **DoD:** green CI badge in the README; a deliberately broken change makes the gate fail (show it once, then revert).
 
 ## [ ] M9. Publish
 
-- Publish the checkpoint and ONNX files (GitHub Release or Hugging Face Hub).
+- Publish the final release: checkpoint and ONNX files (GitHub Release or Hugging Face Hub), replacing the M4 pre-release. If the model files change, update the reference logits, checksums and CI link in the same change.
 - README: final results table, charts, how to reproduce, limitations, what was learned.
 - Short "results summary" for the owner's notes.
 

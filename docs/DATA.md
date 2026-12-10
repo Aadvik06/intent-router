@@ -27,7 +27,7 @@
 
 - **Train / validation:** a fixed, seeded 90/10 split of the official train set (about 9,000 / 1,000). Stratified by intent.
 - **Test:** the official 3,080-message test set, used **only** for final reported numbers. No tuning on it.
-- Label order is saved once to a JSON file and reused everywhere (Python, C++, server) so label IDs never drift.
+- Label order is saved once to `src/intent_router/labels.json` (committed) and reused everywhere (Python, C++, server, CI) so label IDs never drift.
 - The dataset is downloaded at run time and cached in `data/` (git-ignored). It is not re-hosted in this repo.
 
 ## Data report (fill in at M1 from code output)

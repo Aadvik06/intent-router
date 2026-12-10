@@ -65,19 +65,20 @@ intent-router/
 ├── CLAUDE.md               this file
 ├── README.md               public overview + results table
 ├── docs/                   plan, decisions, glossary, benchmarking rules, data, setup
-├── src/intent_router/      Python package: data loading, tokenization, backends, benchmark harness
+├── src/intent_router/      Python package: data loading, tokenization, backends, benchmark harness;
+│                           labels.json (77 labels, fixed order, committed)
 ├── training/               fine-tuning script + notebook (RTX 4050 / Colab)
 ├── cpp/                    C++ ONNX Runtime client + WordPiece tokenizer (CMake)
 ├── serving/                FastAPI app, micro-batcher, Dockerfile, Locust load test
 ├── benchmarks/             benchmark configs; results/ holds JSON results (committed, small)
-├── tests/                  pytest tests (unit, parity, accuracy gate)
+├── tests/                  pytest tests (unit, parity, accuracy gate); fixtures/ holds reference logits
 ├── models/                 git-ignored: checkpoints, .onnx files
 └── data/                   git-ignored: dataset cache
 ```
 
 Each folder has a short README saying what belongs there. Folders can be added once a milestone needs them.
 
-## Conventions (proposed, confirm with the owner before the first code)
+## Conventions (agreed with the owner, Dec 10 2026)
 
 - Python 3.11, virtual environment per machine, dependencies in `pyproject.toml` with pinned versions once installed.
 - Formatting and linting: `ruff`. Tests: `pytest`. Type hints on public functions.

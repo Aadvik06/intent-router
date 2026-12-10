@@ -30,7 +30,6 @@ models/
 *.plan
 *.trt
 openvino_ir/
-*.xml.bin
 
 # Profiling and logs
 *.prof
@@ -43,7 +42,7 @@ wandb/
 
 # C++ build
 cpp/build/
-build/
+/build/
 cmake-build-*/
 third_party/
 
