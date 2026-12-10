@@ -80,3 +80,14 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 **Decision:** the model accepts up to 128 tokens (including `[CLS]` and `[SEP]`); longer input is truncated. Set as `model.max_seq_length` in `src/intent_router/config.toml`.
 **Why:** the M1 data report (train + validation only) found p50 13, p95 37, p99 53 and max 98 tokens, so 128 truncates nothing used for training or tuning. With dynamic padding the limit adds no cost to normal batches.
 **Considered:** 64, which would truncate up to about 1% of messages for no real speed gain under dynamic padding.
+
+### D-15. Plain PyTorch training loop (Dec 10 2026)
+
+**Decision:** `training/train.py` uses a hand-written PyTorch loop (batches, forward pass, loss, backward pass, optimizer step, FP16 autocast), not the Hugging Face `Trainer`.
+**Why:** every step is visible and explainable, and it avoids a new dependency (`accelerate`). The model is small and the loop is short, so the extra code is modest.
+**Considered:** Hugging Face `Trainer` (less code, but hides the loop and needs `accelerate`).
+
+### D-16. Hyperparameters chosen on validation macro-F1 (Dec 10 2026)
+
+**Decision:** learning rate and number of epochs are picked by **validation macro-F1**. Accuracy is still reported alongside.
+**Why:** the training data is about 5x imbalanced across intents while the test set is balanced; macro-F1 weights all 77 intents equally, so it matches the test set better than accuracy does. The test set is not used for this choice (hard rule 3).

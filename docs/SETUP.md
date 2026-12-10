@@ -29,15 +29,32 @@ Fill in exact versions once they are installed and working, and keep them here a
 - Docker Desktop with the WSL2 backend and GPU support (stretch for a CUDA image).
 - Power: plugged in, best-performance mode, for any benchmark.
 
+Setup commands used (in Ubuntu, from `~/code/intent-router`). Python 3.11 comes from [`uv`](https://docs.astral.sh/uv/), because Ubuntu 26.04 ships Python 3.14; Ubuntu's own Python is left untouched.
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv python install 3.11
+uv venv .venv --python 3.11
+source .venv/bin/activate
+uv pip install -e ".[dev,analysis]"   # on Linux, torch from PyPI includes CUDA
+```
+
 | Tool | Version |
 |---|---|
-| Windows / WSL2 Ubuntu | |
-| NVIDIA driver | |
-| CUDA (as used by torch / onnxruntime-gpu) | |
-| cuDNN | |
-| TensorRT | |
-| torch | |
-| onnxruntime-gpu | |
+| Windows 11 / WSL2 Ubuntu | Windows 11 (build 10.0.22621) / Ubuntu 26.04.1 LTS, WSL version 2 |
+| NVIDIA driver | Windows driver, KMD 621.47 (`nvidia-smi` 620.85.01 inside WSL2) |
+| Highest CUDA the driver supports | 13.5 |
+| GPU memory | 6141 MiB total (about 570 MiB used by the Windows display at idle) |
+| uv | 0.13.14 |
+| Python | 3.11 (patch version: to fill in) |
+| torch | 2.15.0+cu132 (built for CUDA 13.2; `torch.cuda.is_available()` is True) |
+| transformers / tokenizers / datasets | 5.27.0 / 0.23.3 / 5.2.0 |
+| scikit-learn / numpy | 1.9.1 / 2.4.6 |
+| ruff / pytest | 0.17.7 / 9.2.0 |
+| cuDNN (bundled with torch) | 9.26.0.51 (`nvidia-cudnn-cu13`); onnxruntime-gpu may need its own match in M4 |
+| M1 tests on Linux | 8 passed; ruff clean |
+| TensorRT | (M4) |
+| onnxruntime-gpu | (M4) |
 
 ### Windows native (M1 data work only, until WSL2 is installed)
 

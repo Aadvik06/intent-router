@@ -23,6 +23,10 @@ dev = [
     "ruff",
     "pytest",
 ]
+# Charts for error analysis (M2) and profiling (M5). Not needed to run or serve the model.
+analysis = [
+    "matplotlib",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

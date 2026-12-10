@@ -89,4 +89,4 @@ Each folder has a short README saying what belongs there. Folders can be added o
 
 ## Status
 
-Milestones 0 (repo setup) and 1 (environment and data) are done. Milestone 2 (fine-tune the model) is next; it needs WSL2 on the Windows laptop. See `docs/PLAN.md`.
+Milestones 0 (repo setup) and 1 (environment and data) are done. Milestone 2 (fine-tune the model) is in progress: the WSL2 environment on the RTX 4050 laptop works (CUDA torch, M1 tests pass on Linux; see `docs/SETUP.md`), and D-15/D-16 fix the training approach. Next: write `training/train.py`. Work happens in the WSL2 clone (`~/code/intent-router`). See `docs/PLAN.md`.

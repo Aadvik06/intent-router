@@ -23,7 +23,7 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 
 ## [ ] M2. Fine-tune the model
 
-- `training/train.py`: fine-tune `distilbert-base-uncased` for 77-way classification with the Hugging Face `Trainer` (or a plain PyTorch loop). FP16 on the RTX 4050. Fixed seed. Pick epochs and learning rate on **validation** only.
+- `training/train.py`: fine-tune `distilbert-base-uncased` for 77-way classification with a plain PyTorch training loop (D-15). FP16 on the RTX 4050. Fixed seed. Pick epochs and learning rate on **validation macro-F1** only (D-16).
 - Save: checkpoint to `models/` (git-ignored), and a metrics JSON (validation and test accuracy, macro-F1, training time, GPU, versions) to `benchmarks/results/`, with `"experiment": "training"` (naming in `docs/BENCHMARKING.md`).
 - **Evaluate in FP32.** Training uses FP16 mixed precision; all reported accuracy comes from an FP32 evaluation pass, so the reload check in the DoD compares like with like.
 - **Per-class report:** precision, recall, F1 and support for each of the 77 intents (scikit-learn `classification_report`), saved in the same metrics JSON.
