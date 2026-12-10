@@ -30,14 +30,25 @@
 - Label order is saved once to `src/intent_router/labels.json` (committed) and reused everywhere (Python, C++, server, CI) so label IDs never drift.
 - The dataset is downloaded at run time and cached in `data/` (git-ignored). It is not re-hosted in this repo.
 
-## Data report (fill in at M1 from code output)
+## Data report
+
+From `benchmarks/results/2026-12-10_1058_rtx4050_data_tokenizer_na.json`, produced by `python -m intent_router.data_report`. Dataset revision `1846984189f2bc0ac51c6fc3a600fa9e1714e0c6` (pinned in `src/intent_router/config.toml`), split seed 42.
 
 | Item | Value |
 |---|---|
-| Train / validation / test sizes | |
-| Messages per intent (min / max) | |
-| Tokens per message (p50 / p95 / max) | |
-| Chosen max sequence length | |
+| Train / validation / test sizes | 9,002 / 1,001 / 3,080 |
+| Messages per intent, train (min / max) | 32 (`contactless_not_working`) / 168 (`card_payment_fee_charged`) |
+| Messages per intent, validation (min / max) | 3 (`contactless_not_working`) / 19 (`card_payment_fee_charged`) |
+| Messages per intent, test | 40 for every intent (the official test set is balanced) |
+| Tokens per message, train + validation (p50 / p95 / p99 / max) | 13 / 37 / 53 / 98 (includes `[CLS]` and `[SEP]`) |
+| Exact duplicate texts (within official train / test also in train) | 0 / 0 |
+| Chosen max sequence length | *to be decided* |
+
+Token lengths are measured on train + validation only, because the max sequence length is a design choice and the test set is not used for design choices.
+
+Notes:
+- The training data is imbalanced (about 5x between the rarest and most common intent), while the test set is balanced. This is one reason macro-F1 is reported next to accuracy.
+- Some intents have only 3 validation messages, so per-intent validation numbers are noisy; overall validation accuracy is the tuning signal.
 
 ## Known limitations
 

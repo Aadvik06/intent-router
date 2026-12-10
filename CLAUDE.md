@@ -89,4 +89,4 @@ Each folder has a short README saying what belongs there. Folders can be added o
 
 ## Status
 
-Milestone 0 (repo setup, docs only) is in progress. No code has been written yet. See `docs/PLAN.md`.
+Milestone 0 (repo setup, docs only) is done. Milestone 1 (environment and data) is in progress. See `docs/PLAN.md`.

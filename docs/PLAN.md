@@ -6,7 +6,7 @@ Rough timeline: about 3 weeks part-time. Week 1 = M0 to M4, week 2 = M5 to M6, w
 
 ---
 
-## [ ] M0. Repo setup (docs only)
+## [x] M0. Repo setup (docs only)
 
 Write the docs, folder layout, `.gitignore`, license. No code.
 

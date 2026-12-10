@@ -39,6 +39,28 @@ Fill in exact versions once they are installed and working, and keep them here a
 | torch | |
 | onnxruntime-gpu | |
 
+### Windows native (M1 data work only, until WSL2 is installed)
+
+M1 was run in a native Windows `.venv` (WSL2 not installed yet). This environment uses CPU-only torch and is **not** used for training or GPU benchmarks; those happen in WSL2 from M2.
+
+```
+py -3.11 -m venv .venv
+.venv\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.venv\Scripts\python -m pip install -e ".[dev]"
+```
+
+| Tool | Version |
+|---|---|
+| Windows | 11 (build 10.0.22621) |
+| Python | 3.11.9 |
+| torch | 2.15.0+cpu |
+| transformers | 5.27.0 |
+| tokenizers | 0.23.3 |
+| datasets | 5.2.0 |
+| scikit-learn | 1.9.1 |
+| ruff | 0.17.7 |
+| pytest | 9.2.0 |
+
 ## Google Colab (backup for training only)
 
 - Use the same `training/train.py` and the same seed. Record the GPU type in the metrics JSON.

@@ -31,7 +31,7 @@ Training a classifier is the easy part. This project is about **everything after
 
 ## Status
 
-🚧 **Planning complete, implementation not started.** See [`docs/PLAN.md`](docs/PLAN.md) for milestones.
+🚧 **Planning complete; M1 (environment and data) in progress.** See [`docs/PLAN.md`](docs/PLAN.md) for milestones.
 
 ## Results
 

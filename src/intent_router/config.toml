@@ -1,0 +1,11 @@
+# Settings shared by every component. Change values here, not in code.
+
+[data]
+dataset = "PolyAI/banking77"
+# Exact dataset version on the Hugging Face Hub, so the data can never change under us.
+revision = "1846984189f2bc0ac51c6fc3a600fa9e1714e0c6"
+val_fraction = 0.1
+seed = 42
+
+[model]
+base = "distilbert-base-uncased"

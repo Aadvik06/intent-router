@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-10",
+  "time": "10:58",
+  "experiment": "data",
+  "git_commit": "e8c977f-dirty",
+  "machine": "RTX 4050 Laptop",
+  "os": "Windows-10-10.0.22621-SP0",
+  "backend": "tokenizer",
+  "precision": "na",
+  "versions": {
+    "python": "3.11.9",
+    "datasets": "5.2.0",
+    "transformers": "5.27.0",
+    "tokenizers": "0.23.3",
+    "scikit-learn": "1.9.1"
+  },
+  "command": "python -m intent_router.data_report --machine rtx4050",
+  "settings": {
+    "dataset": "PolyAI/banking77",
+    "revision": "1846984189f2bc0ac51c6fc3a600fa9e1714e0c6",
+    "val_fraction": 0.1,
+    "seed": 42,
+    "tokenizer": "distilbert-base-uncased"
+  },
+  "split_sizes": {
+    "train": 9002,
+    "validation": 1001,
+    "test": 3080
+  },
+  "messages_per_intent": {
+    "train": {
+      "num_intents_present": 77,
+      "min": {
+        "intent": "contactless_not_working",
+        "count": 32
+      },
+      "max": {
+        "intent": "card_payment_fee_charged",
+        "count": 168
+      }
+    },
+    "validation": {
+      "num_intents_present": 77,
+      "min": {
+        "intent": "contactless_not_working",
+        "count": 3
+      },
+      "max": {
+        "intent": "card_payment_fee_charged",
+        "count": 19
+      }
+    },
+    "test": {
+      "num_intents_present": 77,
+      "min": {
+        "intent": "card_arrival",
+        "count": 40
+      },
+      "max": {
+        "intent": "card_arrival",
+        "count": 40
+      }
+    }
+  },
+  "token_lengths": {
+    "computed_on": "train+validation",
+    "includes_special_tokens": true,
+    "p50": 13,
+    "p95": 37,
+    "p99": 53,
+    "max": 98
+  },
+  "duplicate_texts": {
+    "within_official_train": 0,
+    "test_texts_also_in_official_train": 0
+  }
+}
