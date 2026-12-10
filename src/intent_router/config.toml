@@ -25,7 +25,7 @@ weight_decay = 0.01
 warmup_fraction = 0.1
 max_grad_norm = 1.0
 # Grid searched by `train.py sweep`; the winner is chosen on validation macro-F1 only (D-16).
-learning_rates = [2e-5, 3e-5, 5e-5]
-epochs = [3, 5, 8]
+learning_rates = [3e-5, 5e-5, 8e-5]
+epochs = [8, 10, 12]
 # Where `train.py final` saves the checkpoint (git-ignored).
 output_dir = "models/distilbert-banking77"
