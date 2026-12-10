@@ -8,7 +8,7 @@
 
 **DistilBERT.** A smaller, faster version of the BERT language model (about 66 million numbers, or "parameters"). Good accuracy for short text, small enough for a laptop.
 
-**Tokenizer / WordPiece.** Models read numbers, not text. The tokenizer splits text into pieces from a fixed vocabulary ("unrecognized" → `un`, `##rec`, `##ogn`, `##ized`) and maps each piece to an ID. WordPiece is the splitting method BERT-style models use.
+**Tokenizer / WordPiece.** Models read numbers, not text. The tokenizer splits text into pieces from a fixed vocabulary ("unrecognized" → `un`, `##re`, `##co`, `##gni`, `##zed` with the `distilbert-base-uncased` tokenizer; `##` means "continues the previous piece") and maps each piece to an ID. WordPiece is the splitting method BERT-style models use.
 
 **Logits.** The raw scores the model outputs, one per intent. The highest one is the prediction. Softmax turns them into probabilities that add up to 1 (our "confidence").
 

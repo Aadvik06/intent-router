@@ -12,7 +12,7 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 
 **DoD:** `README.md`, `CLAUDE.md`, everything in `docs/`, folder READMEs, `.gitignore`, `LICENSE` exist; the owner has read them and committed.
 
-## [ ] M1. Environment and data
+## [x] M1. Environment and data
 
 - `pyproject.toml` with the first dependencies (torch, transformers, datasets, scikit-learn, ruff, pytest). Pin versions after installing.
 - A data module in `src/intent_router/` that loads Banking77 from the Hugging Face Hub, makes a **fixed, seeded 90/10 train/validation split** of the official train set, and leaves the official test set untouched.

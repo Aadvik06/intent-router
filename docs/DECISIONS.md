@@ -65,7 +65,8 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 
 ### D-12. Result file naming (Dec 10 2026)
 
-**Decision:** result files are named `<date>_<time>_<machine>_<experiment>_<backend>_<precision>.json`, and every file has an `"experiment"` field (`training`, `benchmark`, `sweep`, `loadtest`).
+**Decision:** result files are named `<date>_<time>_<machine>_<experiment>_<backend>_<precision>.json`, and every file has an `"experiment"` field (`data`, `training`, `benchmark`, `sweep`, `loadtest`).
+**Update (Dec 10 2026):** added `data` for the M1 data report. Runs with no model fill the last two fields with the tool used and `na` (for example `_data_tokenizer_na.json`).
 **Why:** the earlier `<date>_<machine>_<backend>_<precision>` pattern collided when the same backend ran twice in a day, and had no place for training metrics, sweeps or load tests.
 
 ### D-13. CI accuracy gate with a pre-release model and reference logits (Dec 10 2026)
@@ -73,3 +74,9 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 **Decision:** after M4, publish the ONNX files as a GitHub pre-release. CI downloads the INT8 model by its fixed version link, checks its SHA-256 checksum, runs a fixed seeded test subset, and compares against PyTorch FP32 reference logits generated once locally and committed under `tests/fixtures/`. CI does not install PyTorch. The accuracy threshold is the measured accuracy of that model on that subset minus a small fixed margin; it is set from the frozen model, not tuned.
 **Why:** D-10 depended on a model that was only published in M9, after CI (M8), and would have needed PyTorch plus the full checkpoint in every CI run. The reference outputs only change when the model changes, so computing them once is just as strict and much faster.
 **Limits:** the gate catches tokenizer, preprocessing, label-order, runtime-version and serving regressions. It does not re-export, so export or quantization bugs are caught by the local M4 parity test instead. Retraining or re-exporting means publishing a new model version and updating the reference logits and checksums in the same change.
+
+### D-14. Max sequence length 128 (Dec 10 2026)
+
+**Decision:** the model accepts up to 128 tokens (including `[CLS]` and `[SEP]`); longer input is truncated. Set as `model.max_seq_length` in `src/intent_router/config.toml`.
+**Why:** the M1 data report (train + validation only) found p50 13, p95 37, p99 53 and max 98 tokens, so 128 truncates nothing used for training or tuning. With dynamic padding the limit adds no cost to normal batches.
+**Considered:** 64, which would truncate up to about 1% of messages for no real speed gain under dynamic padding.

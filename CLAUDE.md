@@ -89,4 +89,4 @@ Each folder has a short README saying what belongs there. Folders can be added o
 
 ## Status
 
-Milestone 0 (repo setup, docs only) is done. Milestone 1 (environment and data) is in progress. See `docs/PLAN.md`.
+Milestones 0 (repo setup) and 1 (environment and data) are done. Milestone 2 (fine-tune the model) is next; it needs WSL2 on the Windows laptop. See `docs/PLAN.md`.

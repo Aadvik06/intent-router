@@ -31,7 +31,7 @@ Training a classifier is the easy part. This project is about **everything after
 
 ## Status
 
-🚧 **Planning complete; M1 (environment and data) in progress.** See [`docs/PLAN.md`](docs/PLAN.md) for milestones.
+🚧 **M0 (docs) and M1 (environment and data) done; M2 (fine-tuning) next.** See [`docs/PLAN.md`](docs/PLAN.md) for milestones.
 
 ## Results
 

@@ -32,7 +32,7 @@
 
 ## Data report
 
-From `benchmarks/results/2026-12-10_1058_rtx4050_data_tokenizer_na.json`, produced by `python -m intent_router.data_report`. Dataset revision `1846984189f2bc0ac51c6fc3a600fa9e1714e0c6` (pinned in `src/intent_router/config.toml`), split seed 42.
+From `benchmarks/results/2026-12-10_1300_rtx4050_data_tokenizer_na.json`, produced by `python -m intent_router.data_report`. Dataset revision `1846984189f2bc0ac51c6fc3a600fa9e1714e0c6` (pinned in `src/intent_router/config.toml`), split seed 42.
 
 | Item | Value |
 |---|---|
@@ -42,9 +42,11 @@ From `benchmarks/results/2026-12-10_1058_rtx4050_data_tokenizer_na.json`, produc
 | Messages per intent, test | 40 for every intent (the official test set is balanced) |
 | Tokens per message, train + validation (p50 / p95 / p99 / max) | 13 / 37 / 53 / 98 (includes `[CLS]` and `[SEP]`) |
 | Exact duplicate texts (within official train / test also in train) | 0 / 0 |
-| Chosen max sequence length | *to be decided* |
+| Chosen max sequence length | 128 tokens (D-14) |
 
 Token lengths are measured on train + validation only, because the max sequence length is a design choice and the test set is not used for design choices.
+
+Why 128: it is above the longest train/validation message (98 tokens), so nothing used for training or tuning is cut off. With dynamic padding (the default, see `docs/BENCHMARKING.md`), batches are only as long as their longest message, so the limit costs nothing for normal traffic; it only sets the size of the fixed-length experiment and the cap for unusually long input.
 
 Notes:
 - The training data is imbalanced (about 5x between the rarest and most common intent), while the test set is balanced. This is one reason macro-F1 is reported next to accuracy.

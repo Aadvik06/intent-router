@@ -54,7 +54,8 @@ In CI, the PyTorch reference is the committed reference logits in `tests/fixture
 Every run writes one JSON file to `benchmarks/results/`, named `<date>_<time>_<machine>_<experiment>_<backend>_<precision>.json` (D-12), for example `2026-12-15_1432_m1_benchmark_onnxruntime_int8.json`.
 
 - `machine`: a short tag, `m1` or `rtx4050`.
-- `experiment`: `training` (M2 metrics), `benchmark` (harness runs), `sweep` (M5 length/padding experiments), `loadtest` (M7).
+- `experiment`: `data` (M1 data report), `training` (M2 metrics), `benchmark` (harness runs), `sweep` (M5 length/padding experiments), `loadtest` (M7).
+- Runs with no model (such as the data report) put the tool used in the backend slot and `na` as precision, for example `_data_tokenizer_na.json`.
 
 Each file contains at least the fields below. Training and load-test files keep the shared fields (date, commit, machine, versions, settings) and add their own results in place of the latency fields.
 

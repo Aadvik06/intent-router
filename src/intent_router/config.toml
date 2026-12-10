@@ -9,3 +9,6 @@ seed = 42
 
 [model]
 base = "distilbert-base-uncased"
+# Longest message the model accepts, in tokens incl. [CLS]/[SEP]. Longer input is truncated.
+# 128 covers every train/validation message (max 98); see docs/DATA.md and D-14.
+max_seq_length = 128
