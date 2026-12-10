@@ -1,3 +1,3 @@
 # benchmarks/results
 
-Measured results only, as JSON (format in `docs/BENCHMARKING.md`). Empty until milestone M2/M3.
+Measured results only, as JSON (format in `docs/BENCHMARKING.md`). The first file is the M1 data report.

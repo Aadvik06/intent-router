@@ -46,7 +46,7 @@ uv pip install -e ".[dev,analysis]"   # on Linux, torch from PyPI includes CUDA
 | Highest CUDA the driver supports | 13.5 |
 | GPU memory | 6141 MiB total (about 570 MiB used by the Windows display at idle) |
 | uv | 0.13.14 |
-| Python | 3.11 (patch version: to fill in) |
+| Python | 3.11.18 (installed by `uv python install 3.11`) |
 | torch | 2.15.0+cu132 (built for CUDA 13.2; `torch.cuda.is_available()` is True) |
 | transformers / tokenizers / datasets | 5.27.0 / 0.23.3 / 5.2.0 |
 | scikit-learn / numpy | 1.9.1 / 2.4.6 |

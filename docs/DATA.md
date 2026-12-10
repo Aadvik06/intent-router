@@ -50,7 +50,7 @@ Why 128: it is above the longest train/validation message (98 tokens), so nothin
 
 Notes:
 - The training data is imbalanced (about 5x between the rarest and most common intent), while the test set is balanced. This is one reason macro-F1 is reported next to accuracy.
-- Some intents have only 3 validation messages, so per-intent validation numbers are noisy; overall validation accuracy is the tuning signal.
+- Some intents have only 3 validation messages, so per-intent validation numbers are noisy; overall validation macro-F1 is the tuning signal (D-16).
 
 ## Known limitations
 

@@ -9,6 +9,23 @@ seed = 42
 
 [model]
 base = "distilbert-base-uncased"
+# Exact base-model version on the Hugging Face Hub (same reason as the dataset revision).
+revision = "12040accade4e8a0f71eabdb258fecc2e7e948be"
 # Longest message the model accepts, in tokens incl. [CLS]/[SEP]. Longer input is truncated.
 # 128 covers every train/validation message (max 98); see docs/DATA.md and D-14.
 max_seq_length = 128
+
+[training]
+# Fine-tuning settings for training/train.py (M2, D-15, D-16).
+seed = 42
+batch_size = 32
+eval_batch_size = 128
+weight_decay = 0.01
+# Share of all optimizer steps spent ramping the learning rate up from 0 (then linear decay to 0).
+warmup_fraction = 0.1
+max_grad_norm = 1.0
+# Grid searched by `train.py sweep`; the winner is chosen on validation macro-F1 only (D-16).
+learning_rates = [2e-5, 3e-5, 5e-5]
+epochs = [3, 5, 8]
+# Where `train.py final` saves the checkpoint (git-ignored).
+output_dir = "models/distilbert-banking77"

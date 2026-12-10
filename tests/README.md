@@ -8,4 +8,4 @@ pytest tests, grouped by purpose:
 - Accuracy gate (CI): the INT8 model from the M4 pre-release (checksum verified) on a fixed test subset must stay above a threshold and agree with the reference logits.
 - `fixtures/`: PyTorch FP32 reference logits, labels and message IDs for that subset, generated once locally (M4) and committed. Regenerate them whenever the model is retrained or re-exported.
 
-No tests yet.
+So far: `test_data.py` (M1 data split and labels).

@@ -19,6 +19,7 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 
 **Decision:** fine-tune DistilBERT (about 66M parameters, Apache 2.0).
 **Why:** a real transformer (so attention, MatMul and LayerNorm costs show up in profiling), small enough for an M1 CPU and a 6 GB GPU, widely supported by ONNX export, ONNX Runtime, OpenVINO and TensorRT, and uses a simple WordPiece tokenizer that is practical to rewrite in C++.
+**Update (Dec 10 2026):** the base-model version is pinned (`model.revision` in `src/intent_router/config.toml`), like the dataset revision.
 **Considered:** BERT-base (twice as big, slower on CPU for little gain here), MiniLM (smaller; kept as a stretch comparison).
 
 ### D-4. ONNX as the common format (Dec 7 2026)
@@ -91,3 +92,4 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 
 **Decision:** learning rate and number of epochs are picked by **validation macro-F1**. Accuracy is still reported alongside.
 **Why:** the training data is about 5x imbalanced across intents while the test set is balanced; macro-F1 weights all 77 intents equally, so it matches the test set better than accuracy does. The test set is not used for this choice (hard rule 3).
+**How (Dec 10 2026):** `train.py sweep` trains one model per pair from a small grid (learning rate 2e-5, 3e-5, 5e-5 × epochs 3, 5, 8; in `config.toml`), each from the same seed, and scores it on validation. The final model is trained on the train split only (not train + validation), so its validation numbers stay meaningful.
