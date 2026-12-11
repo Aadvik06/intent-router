@@ -53,7 +53,7 @@ The final deliverable is a README results table that compares every backend and 
 |---|---|
 | Apple MacBook Air, M1 (ARM CPU, macOS) | Daily development; CPU benchmarks (PyTorch, ONNX Runtime FP32/INT8, OpenVINO); C++ client built here first. |
 | Windows laptop, NVIDIA RTX 4050 Laptop GPU (6 GB), via WSL2 Ubuntu | Training (FP16); GPU benchmarks (PyTorch CUDA, ONNX Runtime CUDA EP, TensorRT EP); Docker with GPU. |
-| Google Colab | Backup for training only. |
+| Google Colab | Backup for training only (not used: M2 trained on the RTX 4050). |
 | GitHub Actions (ubuntu-latest, CPU) | CI: lint, tests, parity, accuracy gate, Docker build, C++ build. Never used for published speed numbers. |
 
 Code must run on both macOS arm64 and Linux x86_64. Avoid hard-coded paths; use `pathlib` and config.
@@ -67,7 +67,7 @@ intent-router/
 ├── docs/                   plan, decisions, glossary, benchmarking rules, data, setup
 ├── src/intent_router/      Python package: data loading, tokenization, backends, benchmark harness;
 │                           labels.json (77 labels, fixed order, committed)
-├── training/               fine-tuning script + notebook (RTX 4050 / Colab)
+├── training/               fine-tuning script + error analysis (RTX 4050)
 ├── cpp/                    C++ ONNX Runtime client + WordPiece tokenizer (CMake)
 ├── serving/                FastAPI app, micro-batcher, Dockerfile, Locust load test
 ├── benchmarks/             benchmark configs; results/ holds JSON results (committed, small)
@@ -89,4 +89,4 @@ Each folder has a short README saying what belongs there. Folders can be added o
 
 ## Status
 
-Milestones 0 (repo setup) and 1 (environment and data) are done. Milestone 2 (fine-tune the model) is in progress: the WSL2 environment on the RTX 4050 laptop works (CUDA torch, M1 tests pass on Linux; see `docs/SETUP.md`), and D-15/D-16 fix the training approach. Next: write `training/train.py`. Work happens in the WSL2 clone (`~/code/intent-router`). See `docs/PLAN.md`.
+Milestones 0 (repo setup) and 1 (environment and data) are done. Milestone 2 (fine-tune the model) is done: `distilbert-base-uncased` fine-tuned with lr 5e-5 for 8 epochs (D-16), test accuracy 0.9240 and macro-F1 0.9241 (RTX 4050 Laptop GPU, FP32 evaluation; `benchmarks/results/2026-12-10_1654_rtx4050_training_pytorch_fp16.json`). The checkpoint is in `models/distilbert-banking77/` (git-ignored) and `tests/test_reload.py` checks it; error analysis in `docs/ERROR_ANALYSIS.md`. Next: milestone 3 (benchmark harness and PyTorch baseline). Note for M6: the saved checkpoint has `tokenizer.json` but no `vocab.txt`; the C++ tokenizer will need one. Work happens in the WSL2 clone (`~/code/intent-router`). See `docs/PLAN.md`.

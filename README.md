@@ -31,7 +31,7 @@ Training a classifier is the easy part. This project is about **everything after
 
 ## Status
 
-🚧 **M0 (docs) and M1 (environment and data) done; M2 (fine-tuning) next.** See [`docs/PLAN.md`](docs/PLAN.md) for milestones.
+🚧 **M0 (docs), M1 (environment and data) and M2 (fine-tuning) done; M3 (benchmark harness) next.** The fine-tuned DistilBERT reaches **92.4% test accuracy** (macro-F1 0.924) on Banking77, trained on an RTX 4050 Laptop GPU ([results file](benchmarks/results/2026-12-10_1654_rtx4050_training_pytorch_fp16.json), [error analysis](docs/ERROR_ANALYSIS.md)). See [`docs/PLAN.md`](docs/PLAN.md) for milestones.
 
 ## Results
 

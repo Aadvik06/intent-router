@@ -56,4 +56,4 @@ Notes:
 
 - Single domain (banking), English only, one intent per message.
 - Messages are short and fairly clean; real support traffic is messier (typos, multiple questions, other languages).
-- Some intents are very close (for example different card-payment problems), so most errors are expected between neighbouring intents.
+- Some intents are very close (for example different card-payment problems), so most errors are expected between neighbouring intents. Confirmed in M2: 67.9% of test errors are between intents whose names share a word, against 16.4% by chance (`docs/ERROR_ANALYSIS.md`).

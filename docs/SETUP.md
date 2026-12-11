@@ -80,6 +80,8 @@ py -3.11 -m venv .venv
 
 ## Google Colab (backup for training only)
 
+Not used so far: M2 trained on the RTX 4050. If it is ever used, `src/intent_router/results.py` first needs a `colab` machine tag.
+
 - Use the same `training/train.py` and the same seed. Record the GPU type in the metrics JSON.
 
 ## Secrets

@@ -21,7 +21,7 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 
 **DoD:** `pytest` passes a test that checks split sizes, no overlap between splits, and 77 labels. Data report numbers written into `docs/DATA.md`.
 
-## [ ] M2. Fine-tune the model
+## [x] M2. Fine-tune the model
 
 - `training/train.py`: fine-tune `distilbert-base-uncased` for 77-way classification with a plain PyTorch training loop (D-15). FP16 on the RTX 4050. Fixed seed. Pick epochs and learning rate on **validation macro-F1** only (D-16).
 - Save: checkpoint to `models/` (git-ignored), and a metrics JSON (validation and test accuracy, macro-F1, training time, GPU, versions) to `benchmarks/results/`, with `"experiment": "training"` (naming in `docs/BENCHMARKING.md`).
@@ -29,9 +29,11 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 - **Per-class report:** precision, recall, F1 and support for each of the 77 intents (scikit-learn `classification_report`), saved in the same metrics JSON.
 - **Error analysis:** a confusion matrix on the test set, saved as raw counts in the results JSON plus a chart in `docs/`, and a short list of the most-confused intent pairs. Check whether errors fall mostly between similar intents, as `docs/DATA.md` expects.
 - Error analysis is done **after** hyperparameters are frozen. It is for reporting only and must not feed back into tuning (test-set rule).
-- A Colab notebook version as backup.
+- ~~A Colab notebook version as backup.~~ Skipped (owner decision, Dec 10 2026): training on the RTX 4050 worked and is reproducible, so no backup was needed. `train.py` still runs anywhere PyTorch does.
 
 **DoD:** a checkpoint that loads in a fresh Python session and reproduces the saved test accuracy exactly. The number is recorded, whatever it is. The metrics JSON includes the per-class report and confusion matrix; the chart and most-confused pairs are in `docs/`.
+
+**Outcome (Dec 10 2026):** test accuracy 0.9240, macro-F1 0.9241 (RTX 4050 Laptop GPU, FP32 evaluation; `benchmarks/results/2026-12-10_1654_rtx4050_training_pytorch_fp16.json`). `tests/test_reload.py` reproduces the accuracy exactly from the saved checkpoint, on GPU and on CPU. A rerun produced bit-identical weights (same SHA-256). Error analysis: `docs/ERROR_ANALYSIS.md`.
 
 ## [ ] M3. Benchmark harness and PyTorch baseline
 
