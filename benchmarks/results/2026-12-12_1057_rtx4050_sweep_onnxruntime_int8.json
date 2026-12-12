@@ -1,8 +1,8 @@
 {
   "date": "2026-12-12",
-  "time": "10:50",
+  "time": "10:57",
   "experiment": "sweep",
-  "git_commit": "a3446c7-dirty",
+  "git_commit": "47a63f3",
   "machine": "RTX 4050 Laptop",
   "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
   "backend": "onnxruntime",
