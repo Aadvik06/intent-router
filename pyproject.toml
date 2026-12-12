@@ -10,22 +10,23 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-# Versions are pinned (==) once installed and working on both machines (see docs/SETUP.md).
+# Pinned (==) to the versions installed and working on both machines (docs/SETUP.md, Dec 12 2026).
+# torch==2.15.0 also matches the CUDA build on Linux (2.15.0+cu132).
 dependencies = [
-    "torch",
-    "transformers",
-    "datasets",
-    "scikit-learn",
+    "torch==2.15.0",
+    "transformers==5.27.0",
+    "datasets==5.2.0",
+    "scikit-learn==1.9.1",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "ruff",
-    "pytest",
+    "ruff==0.17.7",
+    "pytest==9.2.0",
 ]
 # Charts for error analysis (M2) and profiling (M5). Not needed to run or serve the model.
 analysis = [
-    "matplotlib",
+    "matplotlib==3.11.2",
 ]
 
 [tool.setuptools.packages.find]

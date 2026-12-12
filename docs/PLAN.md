@@ -35,13 +35,15 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 
 **Outcome (Dec 10 2026):** test accuracy 0.9240, macro-F1 0.9241 (RTX 4050 Laptop GPU, FP32 evaluation; `benchmarks/results/2026-12-10_1654_rtx4050_training_pytorch_fp16.json`). `tests/test_reload.py` reproduces the accuracy exactly from the saved checkpoint, on GPU and on CPU. A rerun produced bit-identical weights (same SHA-256). Error analysis: `docs/ERROR_ANALYSIS.md`.
 
-## [ ] M3. Benchmark harness and PyTorch baseline
+## [x] M3. Benchmark harness and PyTorch baseline
 
 - One harness in `src/intent_router/bench/` that every backend plugs into through the same small interface: `load()`, `prepare(texts) -> inputs` (tokenize), `run(inputs) -> logits` (model only, the timed part); `predict(texts)` is `run(prepare(texts))` (D-17).
 - Follows every rule in `docs/BENCHMARKING.md` (warm-up, repeats, fixed threads, batch sizes, real messages, JSON output).
 - Measure PyTorch FP32 on the M1 CPU. Measure PyTorch CUDA FP32 and FP16 on the RTX 4050. Record how FP16 is done (`model.half()` or `torch.autocast`) in the results JSON.
 
 **DoD:** results JSON for each run; a small script that turns all result files into the README table.
+
+**Outcome (Dec 12 2026):** harness in `src/intent_router/bench/`, PyTorch backend in `src/intent_router/backends/pytorch.py`, README table built by `python -m intent_router.bench.table`. Measured (model only, median of 3 repeats): PyTorch FP32 on the Apple M1 CPU (4 threads), PyTorch CUDA FP32 and FP16 on the RTX 4050 Laptop GPU; all three reproduce the M2 test accuracy (0.9240). On the RTX 4050, FP16 gives 3.00× the FP32 batch-32 throughput. On both machines in FP32, batch 32 has lower throughput than batch 8 because of padding (a batch of 32 is padded to a longer message); see M5. Results files: `benchmarks/results/2026-12-12_0937_m1_benchmark_pytorch_fp32.json`, `2026-12-11_2247_rtx4050_benchmark_pytorch-cuda_fp32.json`, `2026-12-11_2303_rtx4050_benchmark_pytorch-cuda_fp16.json`. Carried to M4: record FP16 label agreement with FP32 in a results file (today it is only checked in `tests/test_backend_pytorch.py`).
 
 ## [ ] M4. ONNX export and CPU backends
 

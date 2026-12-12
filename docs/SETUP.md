@@ -10,15 +10,37 @@ Fill in exact versions once they are installed and working, and keep them here a
 - C++ (M6): Xcode command line tools (`xcode-select --install`), CMake, the prebuilt **ONNX Runtime release for macOS arm64** from GitHub releases, unpacked to a git-ignored folder (for example `third_party/onnxruntime/`).
 - Docker Desktop for Mac (M7), arm64 images.
 
+Setup commands used (in the Mac clone of the repo):
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -c "import platform; print(platform.machine())"   # arm64
+pip install -U pip
+pip install -e ".[dev]"
+```
+
+The fine-tuned checkpoint is not in git. It is copied from the RTX 4050 laptop through a **private** Hugging Face model repo (made public only at M9):
+
+```bash
+hf auth login   # a read token is enough on the Mac; never commit tokens
+hf download Aadvik06/intent-router-distilbert-banking77 --local-dir models/distilbert-banking77
+shasum -a 256 models/distilbert-banking77/model.safetensors   # 128fbff9f11b9390... (M2 results file)
+pytest tests/test_reload.py   # reproduces the M2 test accuracy exactly
+```
+
+Versions below are from the M3 results file `benchmarks/results/2026-12-12_0937_m1_benchmark_pytorch_fp32.json`.
+
 | Tool | Version |
 |---|---|
-| macOS | |
-| Python | |
-| torch | |
-| transformers | |
-| onnxruntime | |
-| openvino | |
-| CMake | |
+| macOS | 15.5 (arm64) |
+| Python | 3.11.11 |
+| torch | 2.15.0 (CPU) |
+| transformers / tokenizers | 5.27.0 / 0.23.3 |
+| scikit-learn / numpy | 1.9.1 / 2.4.6 |
+| onnxruntime | (M4) |
+| openvino | (M4) |
+| CMake | (M6) |
 
 ## Windows laptop with RTX 4050 (training, GPU benchmarks)
 
@@ -51,6 +73,8 @@ uv pip install -e ".[dev,analysis]"   # on Linux, torch from PyPI includes CUDA
 | transformers / tokenizers / datasets | 5.27.0 / 0.23.3 / 5.2.0 |
 | scikit-learn / numpy | 1.9.1 / 2.4.6 |
 | ruff / pytest | 0.17.7 / 9.2.0 |
+| huggingface_hub (`hf` CLI) | 2.7.0 (installed with transformers; the command is `hf repos create`, not `hf repo create`) |
+| matplotlib | 3.11.2 |
 | cuDNN (bundled with torch) | 9.26.0.51 (`nvidia-cudnn-cu13`); onnxruntime-gpu may need its own match in M4 |
 | M1 tests on Linux | 8 passed; ruff clean |
 | TensorRT | (M4) |
