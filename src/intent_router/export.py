@@ -79,6 +79,9 @@ def export(checkpoint: Path, out_path: Path, opset: int, max_length: int) -> Non
             external_data=False,  # one self-contained file (the model is far below 2 GB)
         )
     strip_debug_metadata(out_path)
+    # The tokenizer goes next to the model, so this folder alone is enough to run it
+    # (the Mac, the published release and CI do not need the PyTorch checkpoint).
+    tokenizer.save_pretrained(out_path.parent)
 
 
 def strip_debug_metadata(path: Path) -> None:

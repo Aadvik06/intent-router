@@ -39,6 +39,7 @@ Be explicit about what is timed: **tokenization included or not**. Report "model
 - **PyTorch FP16:** record the method in `settings.fp16_method`: `"half"` (`model.half()`, everything FP16) or `"autocast"` (`torch.autocast`, some ops kept in FP32).
 - **OpenVINO FP32:** set the inference precision hint to FP32 explicitly and record it in `settings.inference_precision`. The ARM CPU plugin may default to FP16, which would make an "FP32" run not actually FP32. Check the default for the installed version.
 - **ONNX Runtime FP16:** record how the `.onnx` file was converted to FP16 (tool and options).
+- **No TF32 in FP32 GPU runs:** PyTorch and the ONNX Runtime CUDA provider must run FP32 matrix maths in true FP32. The CUDA provider enables TF32 by default (`use_tf32`); the backend turns it off and records `settings.tf32`. With TF32 on, FP32 logits differed from PyTorch by up to 8.15e-3 on the RTX 4050 (parity limit 1e-3).
 
 ## Parity tolerances
 

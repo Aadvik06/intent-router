@@ -29,6 +29,16 @@ onnx = [
     "onnx==1.23.2",
     "onnxscript==0.7.2",
 ]
+# CPU inference engines (M4, D-19): the Apple M1. The onnxruntime 1.32.0 wheel for Apple
+# Silicon needs macOS 14 or newer. Do not install together with the `gpu` extra.
+cpu = [
+    "onnxruntime==1.32.0",
+]
+# GPU inference engines (M4, D-19): WSL2 on the RTX 4050. Built for CUDA 13, the same as
+# torch 2.15; the cuda/cudnn extras reuse the NVIDIA libraries installed with torch.
+gpu = [
+    "onnxruntime-gpu[cuda,cudnn]==1.32.0",
+]
 # Charts for error analysis (M2) and profiling (M5). Not needed to run or serve the model.
 analysis = [
     "matplotlib==3.11.2",

@@ -37,6 +37,17 @@ def make_backend(args: argparse.Namespace, threads: int) -> Backend:
             checkpoint, device=args.device, precision=args.precision, threads=threads,
             max_length=cfg["model"]["max_seq_length"],
         )  # fmt: skip
+    if args.backend == "onnxruntime":
+        # Imported here so machines without ONNX Runtime can still run the PyTorch benchmark.
+        from intent_router.backends.onnxruntime import OnnxRuntimeBackend
+
+        onnx_files = {"fp32": cfg["export"]["fp32"]}
+        if args.precision not in onnx_files:
+            raise SystemExit(f"no ONNX file for precision {args.precision!r} yet")
+        return OnnxRuntimeBackend(
+            REPO_ROOT / cfg["export"]["dir"] / onnx_files[args.precision], device=args.device,
+            precision=args.precision, threads=threads, max_length=cfg["model"]["max_seq_length"],
+        )  # fmt: skip
     raise SystemExit(f"unknown backend {args.backend!r}")
 
 
@@ -83,7 +94,7 @@ def parity_against_reference(logits, test, precision: str) -> dict[str, Any] | N
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--backend", required=True, choices=["pytorch"])
+    parser.add_argument("--backend", required=True, choices=["pytorch", "onnxruntime"])
     parser.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
     parser.add_argument("--precision", default="fp32", choices=["fp32", "fp16"])
     parser.add_argument("--machine", required=True, choices=sorted(MACHINES))
@@ -148,8 +159,8 @@ def main() -> None:
             "test_messages": len(texts),
             "dataset_revision": load_config()["data"]["revision"],
         },
-        # Size of the weights as run (FP16 halves it even though the file on disk is FP32).
-        "model_size_mib": backend_settings.get("weights_in_memory_mib"),
+        # Size of the weights as run (docs/BENCHMARKING.md): each backend reports its own.
+        "model_size_mib": backend_settings.get("model_size_mib"),
         **metrics,
         "parity": parity,
         # nvidia-smi readings: before timing (GPU usually idle) and after each batch size.

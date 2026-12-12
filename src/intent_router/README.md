@@ -13,7 +13,7 @@ Modules so far:
 - `parity` (M4): compares a backend's test-set logits with the PyTorch FP32 reference and applies the rules in `docs/BENCHMARKING.md` (D-19).
 - `reference` (M4): `python -m intent_router.reference` makes that reference once per checkpoint (`models/reference/`, git-ignored).
 - `stats` (M1/M3): nearest-rank percentile and median, shared by the data report and the harness.
-- `backends/` (M3): `base.py` holds the interface every backend implements (D-17): `load()`, `prepare(texts)` (tokenize), `run(inputs) -> logits` (model only, timed), and `predict(texts)`. One class per engine is added next to it. `pytorch.py` (M3): the PyTorch reference, CPU or CUDA, FP32 or FP16 (`model.half()`, CUDA only); TF32 off; thread count fixed and recorded.
+- `backends/` (M3): `base.py` holds the interface every backend implements (D-17): `load()`, `prepare(texts)` (tokenize), `run(inputs) -> logits` (model only, timed), and `predict(texts)`. One class per engine is added next to it. `onnxruntime.py` (M4): runs the `.onnx` file on the CPU or CUDA execution provider (all graph optimizations on, fixed threads, TF32 off on CUDA). `pytorch.py` (M3): the PyTorch reference, CPU or CUDA, FP32 or FP16 (`model.half()`, CUDA only); TF32 off; thread count fixed and recorded.
 - `bench/` (M3): `harness.py` is the timing procedure from `docs/BENCHMARKING.md`: fixed seeded batches, warm-up, minimum calls and seconds, repeats, model-only vs end-to-end, plus an accuracy pass. Settings come from `benchmarks/bench.toml`. `python -m intent_router.bench` runs one backend and writes a results file; `python -m intent_router.bench.table` rebuilds the README results table from all results files.
 
 Planned (create them as milestones need them):

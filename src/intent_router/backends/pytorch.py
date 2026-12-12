@@ -96,6 +96,8 @@ class PyTorchBackend(Backend):
         if self.model is not None:
             n_bytes = sum(p.numel() * p.element_size() for p in self.model.parameters())
             out["weights_in_memory_mib"] = round(n_bytes / 2**20, 1)
+            # The weights as run: FP16 halves them even though the file on disk is FP32.
+            out["model_size_mib"] = out["weights_in_memory_mib"]
         if self.device.type == "cuda":
             out["gpu"] = torch.cuda.get_device_name(self.device)
             out["cuda_runtime"] = torch.version.cuda

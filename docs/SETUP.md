@@ -38,7 +38,7 @@ Versions below are from the M3 results file `benchmarks/results/2026-12-12_0937_
 | torch | 2.15.0 (CPU) |
 | transformers / tokenizers | 5.27.0 / 0.23.3 |
 | scikit-learn / numpy | 1.9.1 / 2.4.6 |
-| onnxruntime | (M4) |
+| onnxruntime | 1.32.0 planned (`pip install -e ".[onnx,cpu]"`; the Apple Silicon wheel needs macOS 14+) |
 | openvino | (M4) |
 | CMake | (M6) |
 
@@ -76,10 +76,10 @@ uv pip install -e ".[dev,analysis]"   # on Linux, torch from PyPI includes CUDA
 | huggingface_hub (`hf` CLI) | 2.7.0 (installed with transformers; the command is `hf repos create`, not `hf repo create`) |
 | matplotlib | 3.11.2 |
 | onnx / onnxscript | 1.23.2 / 0.7.2 (`uv pip install -e ".[onnx]"`; this venv has no `pip`) |
-| cuDNN (bundled with torch) | 9.26.0.51 (`nvidia-cudnn-cu13`); onnxruntime-gpu may need its own match in M4 |
+| onnxruntime-gpu | 1.32.0, built for CUDA 13 (`uv pip install -e ".[gpu]"`); CUDA provider loads with torch's CUDA 13.2 / cuDNN 9.26 libraries via `ort.preload_dlls()` |
+| cuDNN (bundled with torch) | 9.26.0.51 (`nvidia-cudnn-cu13`); also used by onnxruntime-gpu 1.32.0 |
 | M1 tests on Linux | 8 passed; ruff clean |
 | TensorRT | (M4) |
-| onnxruntime-gpu | (M4) |
 
 ### Windows native (M1 data work only, until WSL2 is installed)
 
