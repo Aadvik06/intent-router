@@ -26,7 +26,7 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 
 **Decision:** export once to ONNX; every non-PyTorch backend loads the same `.onnx` file.
 **Why:** one artifact, many engines (ONNX Runtime CPU/CUDA/TensorRT, OpenVINO, C++). It makes the comparison fair and is the industry-standard hand-off format between training and deployment.
-**Open:** export tool (`optimum-onnx` vs `torch.onnx.export`). Decide in M4 and record here.
+**Export tool (Dec 12 2026):** `torch.onnx.export`, built into PyTorch: every step is visible and it needs no wrapper library that must match transformers 5.27. Fallback if export fails: `optimum-onnx`.
 
 ### D-5. Hardware (Dec 7 2026)
 
@@ -75,6 +75,7 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 **Decision:** after M4, publish the ONNX files as a GitHub pre-release. CI downloads the INT8 model by its fixed version link, checks its SHA-256 checksum, runs a fixed seeded test subset, and compares against PyTorch FP32 reference logits generated once locally and committed under `tests/fixtures/`. CI does not install PyTorch. The accuracy threshold is the measured accuracy of that model on that subset minus a small fixed margin; it is set from the frozen model, not tuned.
 **Why:** D-10 depended on a model that was only published in M9, after CI (M8), and would have needed PyTorch plus the full checkpoint in every CI run. The reference outputs only change when the model changes, so computing them once is just as strict and much faster.
 **Limits:** the gate catches tokenizer, preprocessing, label-order, runtime-version and serving regressions. It does not re-export, so export or quantization bugs are caught by the local M4 parity test instead. Retraining or re-exporting means publishing a new model version and updating the reference logits and checksums in the same change.
+**Confirmed (Dec 12 2026):** the GitHub repo is public, so the pre-release is public too. The owner accepts that; it is labelled as a pre-release until M9.
 
 ### D-14. Max sequence length 128 (Dec 10 2026)
 
@@ -114,3 +115,12 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 **Why:** a full-length test run on the RTX 4050 Laptop GPU (not published) made about 30,000 timed calls and a 674 KB results file, which would add several MB to git across all backends. The percentile grid keeps the full shape of each distribution, and every reported number can be recomputed from it, at about 100 numbers per repeat. Only the order of individual calls is lost, which no planned analysis uses. MiB is what most tools report; naming the unit in the field avoids MB/MiB confusion.
 **Replaces:** the "keep all raw numbers" rule in `docs/BENCHMARKING.md` (step 5 of the procedure).
 **Considered:** every call time on one line per list (about 250 to 300 KB per file, still large).
+
+### D-19. M4 dependencies as extras; parity recorded in benchmark results (Dec 12 2026)
+
+**Decision:**
+1. New dependencies are optional extras in `pyproject.toml`, so each machine installs only what it runs: `onnx` (`onnx`, `onnxscript`: export and checks, both machines), `cpu` (`onnxruntime`, `openvino`: the M1), `gpu` (`onnxruntime-gpu`, later `tensorrt`: WSL on the RTX 4050). Versions are pinned once installed.
+2. Parity is part of every benchmark run: the benchmark compares the run's test-set logits with a saved PyTorch FP32 reference and writes a `parity` section (label agreement, max |logit difference|, pass/fail by the rule in `docs/BENCHMARKING.md`) into the same results file. No separate `parity` experiment type is added to D-12.
+3. The reference is PyTorch FP32 on the CPU over the full test set, made once by `python -m intent_router.reference` and saved in `models/reference/` (git-ignored). The CI subset in `tests/fixtures/` (D-13) is cut from it.
+
+**Why:** `onnxruntime` and `onnxruntime-gpu` cannot be installed in the same environment, and the Mac does not need CUDA packages. Putting parity in the benchmark file means each README row's file proves its own correctness, with no extra files to keep in step.

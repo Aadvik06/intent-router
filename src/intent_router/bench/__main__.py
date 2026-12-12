@@ -21,6 +21,7 @@ from intent_router.backends.pytorch import PyTorchBackend
 from intent_router.bench.harness import BenchSettings, accuracy_pass, run_benchmark
 from intent_router.config import REPO_ROOT, load_bench_config, load_config
 from intent_router.data import load_splits
+from intent_router.parity import check, compare, file_sha256, load_reference, reference_path
 from intent_router.results import MACHINES, write_result
 
 PACKAGES = ["torch", "transformers", "tokenizers", "numpy", "scikit-learn"]
@@ -51,6 +52,30 @@ def gpu_state() -> dict[str, str] | None:
         return None
     values = [v.strip() for v in out.splitlines()[0].split(",")]
     return dict(zip(fields, values, strict=True))
+
+
+def parity_against_reference(logits, test, precision: str) -> dict[str, Any] | None:
+    """Compare this run's test-set logits with the PyTorch FP32 reference (D-19)."""
+    path = reference_path()
+    if not path.exists():
+        print(f"WARNING: no parity reference at {path.relative_to(REPO_ROOT)}; "
+              "run python -m intent_router.reference first. Parity not recorded.")  # fmt: skip
+        return None
+    ref = load_reference(path)
+    # Same messages in the same order, or the comparison means nothing.
+    if list(ref["row_ids"]) != list(test["row_id"]) or list(ref["labels"]) != list(test["label"]):
+        raise SystemExit("parity reference does not match the test set (row ids or labels differ)")
+    comparison = compare(logits, ref["logits"])
+    return {
+        **comparison,
+        **check(comparison, precision),
+        "reference": {
+            "path": path.relative_to(REPO_ROOT).as_posix(),
+            "sha256": file_sha256(path),
+            "made_with": {k: ref["meta"][k] for k in ("backend", "device", "precision", "torch")},
+            "checkpoint_sha256": ref["meta"]["checkpoint_sha256"],
+        },
+    }
 
 
 def main() -> None:
@@ -84,7 +109,8 @@ def main() -> None:
     probes = timing.pop("probes")
 
     print("Accuracy pass over the test set...")
-    metrics, _ = accuracy_pass(backend, texts, labels)
+    metrics, logits = accuracy_pass(backend, texts, labels)
+    parity = parity_against_reference(logits, test, backend.precision)
     backend_settings = backend.settings()
 
     print(f"\n{backend.name} {backend.precision}: accuracy {metrics['accuracy']:.4f}, "
@@ -95,6 +121,14 @@ def main() -> None:
         tput = timing["throughput_msgs_per_s"][bs]
         print(f"{bs:>5}  {lat['p50']:10.3f} / {lat['p95']:<10.3f}  {e2e['p50']:16.3f}"
               f"  {tput:18.1f}")  # fmt: skip
+
+    if parity is not None:
+        verdict = "PASS" if parity["passed"] else "FAIL"
+        print(
+            f"Parity vs PyTorch FP32: {verdict}, "
+            f"label agreement {parity['label_agreement']:.4%}, "
+            f"max |logit diff| {parity['max_abs_logit_diff']:.2e}"
+        )
 
     if args.dry_run:
         print("\nDry run: no results file written.")
@@ -114,6 +148,7 @@ def main() -> None:
         # Size of the weights as run (FP16 halves it even though the file on disk is FP32).
         "model_size_mib": backend_settings.get("weights_in_memory_mib"),
         **metrics,
+        "parity": parity,
         # nvidia-smi readings: before timing (GPU usually idle) and after each batch size.
         "gpu_state": {"before": gpu_before, "after_batch_size": probes} if gpu_before else None,
         **timing,

@@ -29,3 +29,8 @@ learning_rates = [3e-5, 5e-5, 8e-5]
 epochs = [8, 10, 12]
 # Where `train.py final` saves the checkpoint (git-ignored).
 output_dir = "models/distilbert-banking77"
+
+[parity]
+# PyTorch FP32 logits on the full test set: the answer key every backend is compared with
+# (D-19). Made once by `python -m intent_router.reference`; git-ignored, like the checkpoint.
+reference = "models/reference/pytorch_fp32_test_logits.npz"
