@@ -11,11 +11,10 @@ Modules so far:
 - `results` (M1): writes result JSON files with the shared fields from `docs/BENCHMARKING.md`. Every later script uses it.
 - `stats` (M1/M3): nearest-rank percentile and median, shared by the data report and the harness.
 - `backends/` (M3): `base.py` holds the interface every backend implements (D-17): `load()`, `prepare(texts)` (tokenize), `run(inputs) -> logits` (model only, timed), and `predict(texts)`. One class per engine is added next to it. `pytorch.py` (M3): the PyTorch reference, CPU or CUDA, FP32 or FP16 (`model.half()`, CUDA only); TF32 off; thread count fixed and recorded.
-- `bench/` (M3): `harness.py` is the timing procedure from `docs/BENCHMARKING.md`: fixed seeded batches, warm-up, minimum calls and seconds, repeats, model-only vs end-to-end, plus an accuracy pass. Settings come from `benchmarks/bench.toml`.
+- `bench/` (M3): `harness.py` is the timing procedure from `docs/BENCHMARKING.md`: fixed seeded batches, warm-up, minimum calls and seconds, repeats, model-only vs end-to-end, plus an accuracy pass. Settings come from `benchmarks/bench.toml`. `python -m intent_router.bench` runs one backend and writes a results file; `python -m intent_router.bench.table` rebuilds the README results table from all results files.
 
 Planned (create them as milestones need them):
 - `tokenization` (M1/M6): thin wrapper around the Hugging Face tokenizer; the reference the C++ tokenizer is checked against.
 - More backend classes in `backends/` (M4): ONNX Runtime CPU/CUDA/TensorRT, OpenVINO.
-- A command-line entry point in `bench/` (M3) that runs a backend and writes JSON to `benchmarks/results/`, and the README table script.
 - `export` (M4): ONNX export and quantization.
 

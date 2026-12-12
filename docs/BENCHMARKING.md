@@ -85,7 +85,7 @@ Each file contains at least the fields below. Training and load-test files keep 
 }
 ```
 
-The README table is generated from these files by a script, never typed by hand.
+The README table is generated from these files by `python -m intent_router.bench.table`, never typed by hand. It uses the newest file for each machine, backend and precision.
 
 ## Reporting
 
