@@ -96,3 +96,21 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 **Sweep 1 (Dec 10 2026):** grid learning rate 2e-5, 3e-5, 5e-5 × epochs 3, 5, 8. Best: 5e-5 with 8 epochs, validation macro-F1 0.9249 (`benchmarks/results/2026-12-10_1419_rtx4050_training_pytorch_fp16.json`, RTX 4050 Laptop GPU). That is the highest learning rate and the most epochs in the grid, and every learning rate was still improving with more epochs, so the best setting may lie outside the grid.
 **Sweep 2 (Dec 10 2026):** grid extended to learning rate 3e-5, 5e-5, 8e-5 × epochs 8, 10, 12, keeping sweep 1's winner inside it. Still chosen on validation macro-F1 only. Result (`benchmarks/results/2026-12-10_1514_rtx4050_training_pytorch_fp16.json`, RTX 4050 Laptop GPU): highest was 8e-5 with 12 epochs, validation macro-F1 0.9278; 5e-5 with 8 epochs scored 0.9249 (the same as in sweep 1, which confirms the runs are reproducible). Scores had levelled off: most settings fall between 0.919 and 0.925, and 8e-5 went up and down with more epochs (0.9229, 0.9208, 0.9278).
 **Tie rule and final choice (Dec 10 2026):** settings within 0.005 validation macro-F1 of the best (about 5 of 1,001 messages) count as tied; among tied settings, take the fewest epochs, then the lowest learning rate. Chosen: **learning rate 5e-5, 8 epochs** (0.003 below the top score, about 3 messages, and about 30% less training time). The tie rule was proposed before sweep 2 ran but written down here after it, alongside the plain argmax result above, so both are visible. The test set was not used.
+
+### D-17. Benchmark interface, PyTorch FP16 method, backend names (Dec 11 2026)
+
+**Decision:**
+1. Every backend implements `load()`, `prepare(texts) -> inputs` (tokenization, dynamic padding) and `run(inputs) -> logits`. `run()` returns the logits as a NumPy array in CPU memory, so the timer stops only after the result is really available, on CPU and GPU alike.
+2. PyTorch FP16 inference uses `model.half()` (every weight and activation in FP16), recorded as `settings.fp16_method = "half"`. Training used `autocast`; inference does not need its FP32 safety net, and `half()` is the usual inference choice.
+3. Backend names in result files: `pytorch` (CPU), `pytorch-cuda` (NVIDIA GPU). Later backends follow the same pattern (for example `onnxruntime`, `onnxruntime-cuda`).
+4. Benchmark settings (batch sizes, warm-up, iterations, repeats, threads) live in `benchmarks/bench.toml`. The README results table sits between marker comments and is rewritten only by the table script.
+
+**Why:** `docs/BENCHMARKING.md` makes model-only time the main number and tokenize + model the second; a single `predict()` could not time them separately. Returning host memory makes "model only" mean the same thing for every engine (ONNX Runtime also returns host arrays by default). The names match the README table rows.
+**Considered:** `predict(texts)` only (simpler, but mixes tokenization into the main number); `autocast` for FP16 (keeps some ops in FP32, usually slower for inference).
+
+### D-18. Raw timings stored as a percentile grid; sizes in MiB (Dec 11 2026)
+
+**Decision:** for every repeat at every batch size, a benchmark results file keeps the call count, the mean, and the latency at each whole percentile p0, p1, ..., p100 (p0 = fastest call, p100 = slowest), instead of every single call time. Model sizes are reported in MiB, as the size of the weights as run (`model_size_mib`).
+**Why:** a full-length test run on the RTX 4050 Laptop GPU (not published) made about 30,000 timed calls and a 674 KB results file, which would add several MB to git across all backends. The percentile grid keeps the full shape of each distribution, and every reported number can be recomputed from it, at about 100 numbers per repeat. Only the order of individual calls is lost, which no planned analysis uses. MiB is what most tools report; naming the unit in the field avoids MB/MiB confusion.
+**Replaces:** the "keep all raw numbers" rule in `docs/BENCHMARKING.md` (step 5 of the procedure).
+**Considered:** every call time on one line per list (about 250 to 300 KB per file, still large).

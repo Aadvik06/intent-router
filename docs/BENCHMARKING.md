@@ -7,7 +7,7 @@ Every speed or accuracy number in this repo must follow these rules. If a run br
 - **Latency**, per call to `predict()`: p50, p95, p99 in milliseconds, for batch sizes **1, 8 and 32**.
 - **Throughput**: messages per second at each batch size.
 - **Accuracy and macro-F1** on the official test set (3,080 messages).
-- **Model file size** on disk (MB).
+- **Model size** in MiB (1 MiB = 1,048,576 bytes): the size of the weights as run (`model_size_mib`). For PyTorch FP16 that is half the FP32 checkpoint file, because the weights are converted when loaded; for ONNX files it is the file size.
 - **Server metrics** (M7): requests/second and p50/p95/p99 end-to-end latency at several concurrency levels. Record whether the server ran natively or in Docker (`"run_mode"`); Docker on macOS runs inside a Linux VM, so the two are not comparable.
 
 Be explicit about what is timed: **tokenization included or not**. Report "model only" as the main number and "end-to-end (tokenize + model)" as a second number.
@@ -24,7 +24,8 @@ Be explicit about what is timed: **tokenization included or not**. Report "model
 2. **Warm-up**: at least 20 calls, discarded.
 3. **Timed runs**: at least 200 calls per batch size (or at least 10 seconds, whichever is longer). Use `time.perf_counter_ns()` in Python and `std::chrono::steady_clock` in C++.
 4. For GPU runs, synchronize before stopping the timer (`torch.cuda.synchronize()`; ONNX Runtime returns after the outputs are ready).
-5. **Repeat the whole run 3 times** and report the median of the three p50s (and p95s). Keep all raw numbers in the JSON.
+5. **Repeat the whole run 3 times** and report the median of the three p50s (and p95s). Keep the raw distribution of every repeat in the JSON: the latency at each whole percentile p0, p1, ..., p100, plus call count and mean (D-18). Every reported number can be recomputed from it.
+6. For GPU runs, record the GPU temperature, clock and power before timing and after each batch size (`gpu_state`), so slowdowns from heat are visible.
 
 ## Environment control
 
@@ -72,12 +73,15 @@ Each file contains at least the fields below. Training and load-test files keep 
   "precision": "int8",
   "versions": {"python": "...", "onnxruntime": "...", "torch": "..."},
   "settings": {"threads": 4, "batch_sizes": [1, 8, 32], "warmup": 20, "iterations": 200, "padding": "dynamic", "includes_tokenization": false},
-  "model_size_mb": 0.0,
+  "model_size_mib": 0.0,
   "accuracy": 0.0,
   "macro_f1": 0.0,
+  "load_seconds": 0.0,
   "latency_ms": {"1": {"p50": 0.0, "p95": 0.0, "p99": 0.0}},
   "throughput_msgs_per_s": {"1": 0.0},
-  "raw": {}
+  "end_to_end": {"latency_ms": {}, "throughput_msgs_per_s": {}},
+  "gpu_state": {"before": {}, "after_batch_size": {"1": {}}},
+  "raw": {"model_only": {"1": [{"calls": 0, "mean": 0.0, "percentiles_ms": ["p0", "...", "p100"]}]}, "end_to_end": {}}
 }
 ```
 

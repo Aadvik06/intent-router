@@ -84,7 +84,7 @@ Each folder has a short README saying what belongs there. Folders can be added o
 - Formatting and linting: `ruff`. Tests: `pytest`. Type hints on public functions.
 - C++17, CMake, prebuilt ONNX Runtime release for the platform.
 - Configuration in small YAML/TOML files, not scattered constants.
-- Every script that produces a number writes a JSON file to `benchmarks/results/` that includes: git commit, machine, OS, library versions, settings, and raw timings.
+- Every script that produces a number writes a JSON file to `benchmarks/results/` that includes: git commit, machine, OS, library versions, settings, and raw timings (for benchmarks, each repeat's latency at every percentile p0–p100, D-18).
 - Commit messages: short imperative summary line (the owner writes these).
 
 ## Status

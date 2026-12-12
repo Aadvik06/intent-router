@@ -1,0 +1,22 @@
+# Benchmark harness settings (M3). The rules behind these numbers: docs/BENCHMARKING.md.
+# Every value used in a run is copied into its results file.
+
+# Messages per call to run(). 1 = one user at a time; 8 and 32 = batched traffic.
+batch_sizes = [1, 8, 32]
+
+# Calls made and thrown away before timing (memory allocation, caches, GPU kernel selection).
+warmup = 20
+
+# Timed calls per batch size: at least this many calls AND at least this many seconds.
+min_iterations = 200
+min_seconds = 10.0
+
+# The whole timed run is repeated; the reported p50/p95 are the median over repeats.
+repeats = 3
+
+# Fixed shuffle of the test messages, so every backend sees the same batches in the same order.
+shuffle_seed = 42
+
+# CPU threads for the model (torch.set_num_threads, ONNX Runtime intra_op_num_threads, ...).
+# Compare backends only at the same thread count.
+threads = 4

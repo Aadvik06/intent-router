@@ -37,7 +37,7 @@ Training a classifier is the easy part. This project is about **everything after
 
 *Filled in only from measured runs. Every number will link to a results file in [`benchmarks/results/`](benchmarks/results/).*
 
-| Hardware | Backend | Precision | Model size (MB) | p50 latency, batch 1 (ms) | p95 latency, batch 1 (ms) | Throughput, batch 32 (msgs/s) | Test accuracy |
+| Hardware | Backend | Precision | Model size (MiB) | p50 latency, batch 1 (ms) | p95 latency, batch 1 (ms) | Throughput, batch 32 (msgs/s) | Test accuracy |
 |---|---|---|---|---|---|---|---|
 | Apple M1 CPU | PyTorch | FP32 | | | | | |
 | Apple M1 CPU | ONNX Runtime | FP32 | | | | | |

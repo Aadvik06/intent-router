@@ -1,0 +1,126 @@
+"""Benchmark one backend and write a results file (M3; rules in docs/BENCHMARKING.md).
+
+Usage:
+    python -m intent_router.bench --backend pytorch --device cuda --precision fp16 --machine rtx4050
+    python -m intent_router.bench --backend pytorch --device cpu --precision fp32 --machine m1
+
+Add --dry-run to check everything works in about a minute: a few calls, one repeat, and no
+results file. Settings come from benchmarks/bench.toml.
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+from typing import Any
+
+import torch
+
+from intent_router.backends.base import Backend
+from intent_router.backends.pytorch import PyTorchBackend
+from intent_router.bench.harness import BenchSettings, accuracy_pass, run_benchmark
+from intent_router.config import REPO_ROOT, load_bench_config, load_config
+from intent_router.data import load_splits
+from intent_router.results import MACHINES, write_result
+
+PACKAGES = ["torch", "transformers", "tokenizers", "numpy", "scikit-learn"]
+DRY_RUN = {"warmup": 2, "min_iterations": 5, "min_seconds": 0.0, "repeats": 1}
+
+
+def make_backend(args: argparse.Namespace, threads: int) -> Backend:
+    cfg = load_config()
+    checkpoint = REPO_ROOT / cfg["training"]["output_dir"]
+    if args.backend == "pytorch":
+        return PyTorchBackend(
+            checkpoint, device=args.device, precision=args.precision, threads=threads,
+            max_length=cfg["model"]["max_seq_length"],
+        )  # fmt: skip
+    raise SystemExit(f"unknown backend {args.backend!r}")
+
+
+def gpu_state() -> dict[str, str] | None:
+    """Temperature, clocks and power from nvidia-smi. Laptop GPUs slow down when hot, so
+    this is recorded before and after timing. Returns None when there is no NVIDIA GPU."""
+    fields = ["temperature.gpu", "clocks.sm", "clocks.max.sm", "power.draw", "pstate"]
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", f"--query-gpu={','.join(fields)}", "--format=csv,noheader"],
+            capture_output=True, text=True, check=True, timeout=10,
+        ).stdout  # fmt: skip
+    except (OSError, subprocess.SubprocessError):
+        return None
+    values = [v.strip() for v in out.splitlines()[0].split(",")]
+    return dict(zip(fields, values, strict=True))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--backend", required=True, choices=["pytorch"])
+    parser.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
+    parser.add_argument("--precision", default="fp32", choices=["fp32", "fp16"])
+    parser.add_argument("--machine", required=True, choices=sorted(MACHINES))
+    parser.add_argument("--threads", type=int, help="CPU threads (default: bench.toml)")
+    parser.add_argument("--dry-run", action="store_true", help="quick check, writes no file")
+    args = parser.parse_args()
+
+    if args.device == "cuda" and not torch.cuda.is_available():
+        raise SystemExit("--device cuda asked for, but no CUDA GPU is available")
+
+    bench_cfg = load_bench_config()
+    overrides: dict[str, Any] = dict(DRY_RUN) if args.dry_run else {}
+    if args.threads is not None:
+        overrides["threads"] = args.threads
+    settings = BenchSettings.from_config(bench_cfg, **overrides)
+    backend = make_backend(args, settings.threads)
+
+    test = load_splits()["test"]
+    texts, labels = list(test["text"]), list(test["label"])
+
+    print(f"Benchmarking {backend.name} {backend.precision} on {MACHINES[args.machine]}")
+    gpu_before = gpu_state() if args.device == "cuda" else None
+    timing = run_benchmark(
+        backend, texts, settings, probe=gpu_state if args.device == "cuda" else None
+    )
+    probes = timing.pop("probes")
+
+    print("Accuracy pass over the test set...")
+    metrics, _ = accuracy_pass(backend, texts, labels)
+    backend_settings = backend.settings()
+
+    print(f"\n{backend.name} {backend.precision}: accuracy {metrics['accuracy']:.4f}, "
+          f"macro-F1 {metrics['macro_f1']:.4f}")  # fmt: skip
+    print("batch  model-only p50 / p95 (ms)   end-to-end p50 (ms)   model-only msgs/s")
+    for bs, lat in timing["latency_ms"].items():
+        e2e = timing["end_to_end"]["latency_ms"][bs]
+        tput = timing["throughput_msgs_per_s"][bs]
+        print(f"{bs:>5}  {lat['p50']:10.3f} / {lat['p95']:<10.3f}  {e2e['p50']:16.3f}"
+              f"  {tput:18.1f}")  # fmt: skip
+
+    if args.dry_run:
+        print("\nDry run: no results file written.")
+        return
+
+    body = {
+        "run_mode": "native",
+        "settings": {
+            **settings.as_dict(),
+            **backend_settings,
+            "padding": "dynamic",
+            # The main latency/throughput numbers are model only; "end_to_end" includes it.
+            "includes_tokenization": False,
+            "test_messages": len(texts),
+            "dataset_revision": load_config()["data"]["revision"],
+        },
+        # Size of the weights as run (FP16 halves it even though the file on disk is FP32).
+        "model_size_mib": backend_settings.get("weights_in_memory_mib"),
+        **metrics,
+        # nvidia-smi readings: before timing (GPU usually idle) and after each batch size.
+        "gpu_state": {"before": gpu_before, "after_batch_size": probes} if gpu_before else None,
+        **timing,
+    }
+    path = write_result("benchmark", args.machine, backend.name, backend.precision, body, PACKAGES)
+    print(f"\nWrote {path}")
+
+
+if __name__ == "__main__":
+    main()

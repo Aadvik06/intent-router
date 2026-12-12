@@ -8,4 +8,4 @@ pytest tests, grouped by purpose:
 - Accuracy gate (CI): the INT8 model from the M4 pre-release (checksum verified) on a fixed test subset must stay above a threshold and agree with the reference logits.
 - `fixtures/`: PyTorch FP32 reference logits, labels and message IDs for that subset, generated once locally (M4) and committed. Regenerate them whenever the model is retrained or re-exported.
 
-So far: `test_data.py` (M1 data split and labels) and `test_reload.py` (M2: the saved checkpoint reloads and reproduces its recorded test accuracy exactly; skipped when `models/` has no checkpoint, as in CI).
+So far: `test_data.py` (M1 data split and labels) and `test_reload.py` (M2: the saved checkpoint reloads and reproduces its recorded test accuracy exactly; skipped when `models/` has no checkpoint, as in CI) and `test_bench_harness.py` (M3: harness timing rules and statistics, with a fake clock and fake backend, so no model or GPU is needed) and `test_backend_pytorch.py` (M3: the PyTorch backend reproduces the M2 test accuracy through the benchmark path; on CUDA, FP16 agrees with FP32 on at least 99% of labels; model tests skip without a checkpoint).

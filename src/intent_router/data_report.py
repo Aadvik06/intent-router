@@ -10,7 +10,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import math
 from collections import Counter
 
 from transformers import AutoTokenizer
@@ -18,13 +17,7 @@ from transformers import AutoTokenizer
 from intent_router.config import DATA_DIR, load_config
 from intent_router.data import load_labels, load_splits
 from intent_router.results import MACHINES, write_result
-
-
-def percentile(values: list[int], p: float) -> int:
-    """Nearest-rank percentile: the smallest value with at least p% of values at or below it."""
-    ordered = sorted(values)
-    rank = max(1, math.ceil(p / 100 * len(ordered)))
-    return ordered[rank - 1]
+from intent_router.stats import percentile
 
 
 def per_intent_counts(labels: list[int], names: list[str]) -> dict[str, object]:

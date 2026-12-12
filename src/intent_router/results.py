@@ -40,9 +40,13 @@ def git_commit() -> str:
 
 def command_line() -> str:
     """The command that produced the result, without local paths (results files are public)."""
-    script = Path(sys.argv[0])
-    if script.parent == PACKAGE_DIR:
-        program = f"python -m intent_router.{script.stem}"
+    script = Path(sys.argv[0]).resolve()
+    if script.is_relative_to(PACKAGE_DIR):
+        # A module run with `python -m`: intent_router/bench/__main__.py -> intent_router.bench
+        parts = ["intent_router", *script.relative_to(PACKAGE_DIR).with_suffix("").parts]
+        if parts[-1] == "__main__":
+            parts.pop()
+        program = f"python -m {'.'.join(parts)}"
     else:
         program = script.name
     return " ".join([program, *sys.argv[1:]])

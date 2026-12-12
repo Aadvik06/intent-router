@@ -37,7 +37,7 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 
 ## [ ] M3. Benchmark harness and PyTorch baseline
 
-- One harness in `src/intent_router/bench/` that every backend plugs into through the same small interface (`load()`, `predict(batch_of_texts) -> logits`).
+- One harness in `src/intent_router/bench/` that every backend plugs into through the same small interface: `load()`, `prepare(texts) -> inputs` (tokenize), `run(inputs) -> logits` (model only, the timed part); `predict(texts)` is `run(prepare(texts))` (D-17).
 - Follows every rule in `docs/BENCHMARKING.md` (warm-up, repeats, fixed threads, batch sizes, real messages, JSON output).
 - Measure PyTorch FP32 on the M1 CPU. Measure PyTorch CUDA FP32 and FP16 on the RTX 4050. Record how FP16 is done (`model.half()` or `torch.autocast`) in the results JSON.
 
