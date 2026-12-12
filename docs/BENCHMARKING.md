@@ -49,6 +49,8 @@ A backend counts as correct only if, on the full test set:
 - **FP16 / INT8 backends:** label agreement with PyTorch FP32 of at least **99%** (record the actual value), and the accuracy change vs FP32 is reported.
 - **C++ tokenizer:** token IDs match the Python tokenizer **exactly** on every test message.
 
+A backend that fails parity may still be timed, but its README row is marked **FAIL** in the Parity column and it is never described as working (for example dynamic INT8, D-7).
+
 Every benchmark results file records this check in a `parity` section (D-19): label agreement, number of disagreements, max and mean absolute logit difference, the rule applied, and whether it passed. The reference is PyTorch FP32 on the CPU over the full test set, made once by `python -m intent_router.reference` and stored in `models/reference/` (git-ignored); its SHA-256 is recorded in each results file.
 
 In CI, the PyTorch reference is the committed reference logits in `tests/fixtures/` (fixed seeded test subset), not a live PyTorch run (D-13). The rules above still apply, on that subset.

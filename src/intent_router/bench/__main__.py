@@ -41,7 +41,7 @@ def make_backend(args: argparse.Namespace, threads: int) -> Backend:
         # Imported here so machines without ONNX Runtime can still run the PyTorch benchmark.
         from intent_router.backends.onnxruntime import OnnxRuntimeBackend
 
-        onnx_files = {"fp32": cfg["export"]["fp32"]}
+        onnx_files = {"fp32": cfg["export"]["fp32"], "int8": cfg["export"]["int8"]}
         if args.precision not in onnx_files:
             raise SystemExit(f"no ONNX file for precision {args.precision!r} yet")
         return OnnxRuntimeBackend(
@@ -96,7 +96,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--backend", required=True, choices=["pytorch", "onnxruntime"])
     parser.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
-    parser.add_argument("--precision", default="fp32", choices=["fp32", "fp16"])
+    parser.add_argument("--precision", default="fp32", choices=["fp32", "fp16", "int8"])
     parser.add_argument("--machine", required=True, choices=sorted(MACHINES))
     parser.add_argument("--threads", type=int, help="CPU threads (default: bench.toml)")
     parser.add_argument("--dry-run", action="store_true", help="quick check, writes no file")

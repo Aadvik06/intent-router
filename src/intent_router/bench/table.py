@@ -49,7 +49,7 @@ GPU_BACKENDS = {"pytorch-cuda", "onnxruntime-cuda", "onnxruntime-tensorrt"}
 HEADER = [
     "Hardware", "Backend", "Precision", "Model size (MiB)", "p50 latency, batch 1 (ms)",
     "p95 latency, batch 1 (ms)", "Throughput, batch 32 (msgs/s)",
-    "Speedup, batch 32 (vs PyTorch FP32)", "Test accuracy", "Source",
+    "Speedup, batch 32 (vs PyTorch FP32)", "Test accuracy", "Parity vs PyTorch FP32", "Source",
 ]  # fmt: skip
 
 Key = tuple[str, str, str]
@@ -62,6 +62,14 @@ def hardware_label(machine: str, backend: str) -> str:
     if machine == "rtx4050":
         return "RTX 4050 Laptop GPU" if backend in GPU_BACKENDS else "RTX 4050 laptop CPU"
     return machine
+
+
+def parity_label(parity: dict[str, Any] | None) -> str:
+    """Parity verdict for a row (hard rule 4). A failing row stays visible, clearly marked."""
+    if parity is None:
+        return "not recorded"
+    verdict = "pass" if parity["passed"] else "**FAIL**"
+    return f"{verdict} ({parity['label_agreement']:.2%} labels)"
 
 
 def baseline_key(machine: str, backend: str) -> Key:
@@ -108,6 +116,7 @@ def render_table(results: dict[Key, tuple[Path, dict[str, Any]]], base: Path = R
             f"{tput:.0f}",
             speedup,
             f"{r['accuracy']:.4f}",
+            parity_label(r.get("parity")),
             f"[json]({link})",
         ]
         lines.append("| " + " | ".join(cells) + " |")

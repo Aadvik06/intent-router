@@ -49,12 +49,12 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 
 - Export the checkpoint to ONNX with dynamic batch and sequence axes (`optimum-onnx` or `torch.onnx.export`; record which in `docs/DECISIONS.md`).
 - **Parity test** vs PyTorch on the full test set (see tolerances in `docs/BENCHMARKING.md`).
-- Backends on the M1: ONNX Runtime FP32 (graph optimizations on), ONNX Runtime **dynamic INT8**, OpenVINO FP32 from the same `.onnx` file. Optional: OpenVINO INT8 via NNCF.
+- Backends on the M1: ONNX Runtime FP32 (graph optimizations on), ONNX Runtime **dynamic INT8** (fails the 99% parity rule; timed and shown marked FAIL, D-7), OpenVINO FP32 from the same `.onnx` file. Optional: OpenVINO INT8 via NNCF.
 - OpenVINO: set the inference precision to FP32 explicitly (`INFERENCE_PRECISION_HINT`). Its ARM CPU plugin may default to FP16; check the default for the installed version and record it.
 - GPU backends on the RTX 4050: ONNX Runtime CUDA EP (FP32 and FP16) and TensorRT EP (FP16).
 - Record model file sizes.
 - **Reference logits for CI:** run PyTorch FP32 once on a fixed, seeded subset of the test set (for example 200 messages) and commit the logits, labels and message IDs under `tests/fixtures/` (D-13).
-- **Pre-release:** once parity passes, publish the ONNX FP32 and INT8 files as a GitHub pre-release (for example `model-v0.1`) and commit their SHA-256 checksums, so CI (M8) has a fixed model to download (D-13).
+- **Pre-release:** once parity passes, publish the ONNX FP32 and INT8 files as a GitHub pre-release (for example `model-v0.1`) and commit their SHA-256 checksums, so CI (M8) has a fixed model to download (D-13). CI uses the FP32 file; INT8 is published so its failing row can be reproduced.
 
 **DoD:** parity tests pass; results JSON for each backend; README table updated with real numbers; reference logits committed; pre-release published with checksums in the repo.
 
@@ -92,7 +92,7 @@ GitHub Actions on every push and pull request:
 - `ruff` lint and format check.
 - `pytest` unit tests.
 - Tokenizer parity (Python vs C++).
-- **Accuracy gate** (D-13): download the INT8 model from the M4 pre-release by its fixed version link, verify its SHA-256 checksum, run the fixed test subset, and fail if accuracy drops below the threshold or if label agreement with the committed PyTorch reference logits falls below the INT8 parity rule. CI does not install PyTorch.
+- **Accuracy gate** (D-13): download the ONNX FP32 model from the M4 pre-release by its fixed version link, verify its SHA-256 checksum, run the fixed test subset, and fail if accuracy drops below the threshold or if it breaks the FP32 parity rule against the committed PyTorch reference logits (INT8 fails parity, D-7). CI does not install PyTorch.
 - Export parity (re-exporting from PyTorch) is **not** checked in CI; it stays a local test, run whenever the model is re-exported.
 - Docker image build. C++ build.
 

@@ -1,0 +1,110 @@
+{
+  "date": "2026-12-12",
+  "time": "10:50",
+  "experiment": "sweep",
+  "git_commit": "a3446c7-dirty",
+  "machine": "RTX 4050 Laptop",
+  "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "backend": "onnxruntime",
+  "precision": "int8",
+  "versions": {
+    "python": "3.11.18",
+    "onnxruntime": "not installed",
+    "onnx": "1.23.2",
+    "torch": "2.15.0",
+    "transformers": "5.27.0"
+  },
+  "command": "python -m intent_router.quantize --select --machine rtx4050",
+  "settings": {
+    "split": "validation",
+    "messages": 1001,
+    "comparison": "label agreement with PyTorch FP32 on the CPU",
+    "min_label_agreement": 0.99,
+    "selection_rule": "D-7: fewest changes from defaults reaching the minimum; then higher agreement; A on an exact tie",
+    "threads": 4
+  },
+  "fp32_validation_accuracy": 0.9240759240759241,
+  "candidates": {
+    "defaults": {
+      "settings": {
+        "method": "onnxruntime.quantization.quantize_dynamic",
+        "pre_process": "quant_pre_process(skip_symbolic_shape=True, other options default)",
+        "weight_type": "QInt8",
+        "per_channel": false,
+        "reduce_range": false,
+        "op_types_to_quantize": "default"
+      },
+      "changes_from_defaults": 0,
+      "size_mib": 64.2,
+      "validation": {
+        "label_agreement": 0.9790209790209791,
+        "disagreements": 21,
+        "max_abs_logit_diff": 2.7978708148002625,
+        "mean_abs_logit_diff": 0.16594810216898195,
+        "accuracy": 0.916083916083916
+      }
+    },
+    "A_per_channel": {
+      "settings": {
+        "method": "onnxruntime.quantization.quantize_dynamic",
+        "pre_process": "quant_pre_process(skip_symbolic_shape=True, other options default)",
+        "weight_type": "QInt8",
+        "per_channel": true,
+        "reduce_range": false,
+        "op_types_to_quantize": "default"
+      },
+      "changes_from_defaults": 1,
+      "size_mib": 64.4,
+      "validation": {
+        "label_agreement": 0.9820179820179821,
+        "disagreements": 18,
+        "max_abs_logit_diff": 1.361602246761322,
+        "mean_abs_logit_diff": 0.08643422874829364,
+        "accuracy": 0.9150849150849151
+      }
+    },
+    "B_matmul_only": {
+      "settings": {
+        "method": "onnxruntime.quantization.quantize_dynamic",
+        "pre_process": "quant_pre_process(skip_symbolic_shape=True, other options default)",
+        "weight_type": "QInt8",
+        "per_channel": false,
+        "reduce_range": false,
+        "op_types_to_quantize": [
+          "MatMul"
+        ]
+      },
+      "changes_from_defaults": 1,
+      "size_mib": 132.4,
+      "validation": {
+        "label_agreement": 0.975024975024975,
+        "disagreements": 25,
+        "max_abs_logit_diff": 2.994372844696045,
+        "mean_abs_logit_diff": 0.16549196185441062,
+        "accuracy": 0.9150849150849151
+      }
+    },
+    "C_both": {
+      "settings": {
+        "method": "onnxruntime.quantization.quantize_dynamic",
+        "pre_process": "quant_pre_process(skip_symbolic_shape=True, other options default)",
+        "weight_type": "QInt8",
+        "per_channel": true,
+        "reduce_range": false,
+        "op_types_to_quantize": [
+          "MatMul"
+        ]
+      },
+      "changes_from_defaults": 2,
+      "size_mib": 132.6,
+      "validation": {
+        "label_agreement": 0.985014985014985,
+        "disagreements": 15,
+        "max_abs_logit_diff": 1.5301332473754883,
+        "mean_abs_logit_diff": 0.08518375542821459,
+        "accuracy": 0.9230769230769231
+      }
+    }
+  },
+  "chosen": null
+}

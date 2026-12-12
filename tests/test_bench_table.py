@@ -69,3 +69,17 @@ def test_replace_table_only_touches_the_marked_part():
     assert out == f"# Title\n\nBefore.\n\n{START}\n| new |\n{END}\n\nAfter.\n"
     with pytest.raises(ValueError):
         replace_table("no markers here", "| new |")
+
+
+def test_parity_column_marks_failures(tmp_path):
+    write(tmp_path, "2026-12-11_2247_rtx4050_benchmark_pytorch-cuda_fp32.json")
+    path = tmp_path / "2026-12-15_1432_m1_benchmark_onnxruntime_int8.json"
+    write(tmp_path, path.name)
+    record = json.loads(path.read_text("utf-8"))
+    record["parity"] = {"passed": False, "label_agreement": 0.9851}
+    path.write_text(json.dumps(record), encoding="utf-8")
+    lines = render_table(newest_results(tmp_path), base=tmp_path).splitlines()
+    int8 = next(line for line in lines if "ONNX Runtime | INT8" in line)
+    assert "| **FAIL** (98.51% labels) |" in int8
+    fp32 = next(line for line in lines if "PyTorch CUDA | FP32" in line)
+    assert "| not recorded |" in fp32

@@ -19,6 +19,7 @@ from intent_router.parity import check, compare, load_reference, reference_path 
 
 CFG = load_config()
 ONNX_FILE = REPO_ROOT / CFG["export"]["dir"] / CFG["export"]["fp32"]
+INT8_FILE = REPO_ROOT / CFG["export"]["dir"] / CFG["export"]["int8"]
 pytestmark = pytest.mark.skipif(
     not ONNX_FILE.exists() or not reference_path().exists(),
     reason="needs models/onnx/model.onnx and the parity reference",
@@ -47,3 +48,26 @@ def test_fp32_parity_with_pytorch_on_full_test_set(device):
     assert backend.settings()["providers_in_use"][0] == (
         "CUDAExecutionProvider" if device == "cuda" else "CPUExecutionProvider"
     )
+
+
+@pytest.mark.skipif(
+    not INT8_FILE.exists(), reason="no INT8 file (python -m intent_router.quantize)"
+)
+@pytest.mark.xfail(
+    strict=True,
+    reason="dynamic INT8 fails the 99% parity rule (98.51% on test, D-7); "
+    "strict, so the suite fails loudly if a future INT8 file starts passing",
+)
+def test_int8_parity_with_pytorch_on_full_test_set():
+    """INT8 rule: at least 99% label agreement with PyTorch FP32 (docs/BENCHMARKING.md).
+    The CPU provider only: INT8 dynamic quantization is a CPU technique here.
+
+    Expected to fail (D-7): no dynamic INT8 setting reached 99% on validation. If this
+    starts passing, xfail(strict=True) turns it into a failure so the docs get updated."""
+    backend = OnnxRuntimeBackend(INT8_FILE, device="cpu", precision="int8", threads=4)
+    backend.load()
+    test = load_splits()["test"]
+    metrics, logits = accuracy_pass(backend, list(test["text"]), list(test["label"]))
+    comparison = compare(logits, load_reference(reference_path())["logits"])
+    print(f"ONNX Runtime INT8 cpu: {comparison}, accuracy {metrics['accuracy']:.6f}")
+    assert check(comparison, "int8")["passed"], comparison

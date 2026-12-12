@@ -39,6 +39,15 @@ reference = "models/reference/pytorch_fp32_test_logits.npz"
 # ONNX files (M4, D-4). Git-ignored; published as a pre-release (D-13).
 dir = "models/onnx"
 fp32 = "model.onnx"
+# Dynamic INT8 quantization of the FP32 file (M4, D-7): python -m intent_router.quantize
+int8 = "model.int8.onnx"
 # ONNX operator-set version: which operator definitions the file uses. 18 is the lowest the
 # PyTorch dynamo exporter supports and is read by ONNX Runtime, OpenVINO and TensorRT.
 opset = 18
+
+[quantize]
+# Settings for python -m intent_router.quantize (M4, D-7). ONNX Runtime's defaults
+# (per_channel = false, op_types = [] meaning its default list) failed the 99% parity rule;
+# the setting below is chosen on validation by `--select`, using the rule written in D-7.
+per_channel = false
+op_types = []
