@@ -75,6 +75,7 @@ uv pip install -e ".[dev,analysis]"   # on Linux, torch from PyPI includes CUDA
 | ruff / pytest | 0.17.7 / 9.2.0 |
 | huggingface_hub (`hf` CLI) | 2.7.0 (installed with transformers; the command is `hf repos create`, not `hf repo create`) |
 | matplotlib | 3.11.2 |
+| onnx / onnxscript | 1.23.2 / 0.7.2 (`uv pip install -e ".[onnx]"`; this venv has no `pip`) |
 | cuDNN (bundled with torch) | 9.26.0.51 (`nvidia-cudnn-cu13`); onnxruntime-gpu may need its own match in M4 |
 | M1 tests on Linux | 8 passed; ruff clean |
 | TensorRT | (M4) |

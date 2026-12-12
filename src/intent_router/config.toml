@@ -34,3 +34,11 @@ output_dir = "models/distilbert-banking77"
 # PyTorch FP32 logits on the full test set: the answer key every backend is compared with
 # (D-19). Made once by `python -m intent_router.reference`; git-ignored, like the checkpoint.
 reference = "models/reference/pytorch_fp32_test_logits.npz"
+
+[export]
+# ONNX files (M4, D-4). Git-ignored; published as a pre-release (D-13).
+dir = "models/onnx"
+fp32 = "model.onnx"
+# ONNX operator-set version: which operator definitions the file uses. 18 is the lowest the
+# PyTorch dynamo exporter supports and is read by ONNX Runtime, OpenVINO and TensorRT.
+opset = 18

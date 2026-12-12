@@ -27,6 +27,7 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 **Decision:** export once to ONNX; every non-PyTorch backend loads the same `.onnx` file.
 **Why:** one artifact, many engines (ONNX Runtime CPU/CUDA/TensorRT, OpenVINO, C++). It makes the comparison fair and is the industry-standard hand-off format between training and deployment.
 **Export tool (Dec 12 2026):** `torch.onnx.export`, built into PyTorch: every step is visible and it needs no wrapper library that must match transformers 5.27. Fallback if export fails: `optimum-onnx`.
+**Export settings (Dec 12 2026):** `python -m intent_router.export`, dynamo exporter (the torch 2.15 default), opset 18 (the lowest that exporter supports, read by ONNX Runtime, OpenVINO and TensorRT), dynamic `batch` and `sequence` axes, one self-contained file, a wrapper so the only output is `logits`. Per-node debug notes (which Python module each node came from) are stripped after export: they changed with how the export was started and made the same model hash differently. With them stripped, exporting twice gives a byte-identical file, so the checksum identifies the model.
 
 ### D-5. Hardware (Dec 7 2026)
 

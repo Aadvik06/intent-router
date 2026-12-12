@@ -24,6 +24,11 @@ dev = [
     "ruff==0.17.7",
     "pytest==9.2.0",
 ]
+# ONNX export and checks (M4, D-19). Both machines.
+onnx = [
+    "onnx==1.23.2",
+    "onnxscript==0.7.2",
+]
 # Charts for error analysis (M2) and profiling (M5). Not needed to run or serve the model.
 analysis = [
     "matplotlib==3.11.2",

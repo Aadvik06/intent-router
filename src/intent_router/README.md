@@ -9,6 +9,7 @@ Modules so far:
 - `labels.json` (M1): the 77 labels in fixed order. Committed; read by Python, C++, the server and CI.
 - `data_report` (M1): split sizes, messages per intent, token lengths. `python -m intent_router.data_report --machine <m1|rtx4050>` writes a results JSON.
 - `results` (M1): writes result JSON files with the shared fields from `docs/BENCHMARKING.md`. Every later script uses it.
+- `export` (M4): `python -m intent_router.export` writes `models/onnx/model.onnx` (dynamic batch and sequence, opset 18) and `export_info.json` (exporter, versions, checksums).
 - `parity` (M4): compares a backend's test-set logits with the PyTorch FP32 reference and applies the rules in `docs/BENCHMARKING.md` (D-19).
 - `reference` (M4): `python -m intent_router.reference` makes that reference once per checkpoint (`models/reference/`, git-ignored).
 - `stats` (M1/M3): nearest-rank percentile and median, shared by the data report and the harness.
@@ -18,5 +19,4 @@ Modules so far:
 Planned (create them as milestones need them):
 - `tokenization` (M1/M6): thin wrapper around the Hugging Face tokenizer; the reference the C++ tokenizer is checked against.
 - More backend classes in `backends/` (M4): ONNX Runtime CPU/CUDA/TensorRT, OpenVINO.
-- `export` (M4): ONNX export and quantization.
 

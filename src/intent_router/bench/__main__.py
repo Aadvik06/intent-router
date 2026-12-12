@@ -11,6 +11,7 @@ results file. Settings come from benchmarks/bench.toml.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import subprocess
 from typing import Any
 
@@ -72,6 +73,8 @@ def parity_against_reference(logits, test, precision: str) -> dict[str, Any] | N
         "reference": {
             "path": path.relative_to(REPO_ROOT).as_posix(),
             "sha256": file_sha256(path),
+            # Fingerprint of the answers themselves: unchanged if the file is regenerated.
+            "logits_sha256": hashlib.sha256(ref["logits"].tobytes()).hexdigest(),
             "made_with": {k: ref["meta"][k] for k in ("backend", "device", "precision", "torch")},
             "checkpoint_sha256": ref["meta"]["checkpoint_sha256"],
         },
