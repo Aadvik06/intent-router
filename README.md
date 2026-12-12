@@ -46,7 +46,7 @@ Training a classifier is the easy part. This project is about **everything after
 | Apple M1 CPU | OpenVINO | FP32 |  |  |  |  |  |  |  |
 | Apple M1 CPU | C++ ONNX Runtime | FP32 |  |  |  |  |  |  |  |
 | RTX 4050 Laptop GPU | PyTorch CUDA | FP32 | 255.6 | 2.38 | 4.45 | 1445 | 1.00× | 0.9240 | [json](benchmarks/results/2026-12-11_2247_rtx4050_benchmark_pytorch-cuda_fp32.json) |
-| RTX 4050 Laptop GPU | PyTorch CUDA | FP16 | 127.8 | 2.25 | 4.56 | 4352 | 3.01× | 0.9240 | [json](benchmarks/results/2026-12-11_2254_rtx4050_benchmark_pytorch-cuda_fp16.json) |
+| RTX 4050 Laptop GPU | PyTorch CUDA | FP16 | 127.8 | 2.15 | 3.81 | 4342 | 3.00× | 0.9240 | [json](benchmarks/results/2026-12-11_2303_rtx4050_benchmark_pytorch-cuda_fp16.json) |
 | RTX 4050 Laptop GPU | ONNX Runtime CUDA | FP32 |  |  |  |  |  |  |  |
 | RTX 4050 Laptop GPU | ONNX Runtime CUDA | FP16 |  |  |  |  |  |  |  |
 | RTX 4050 Laptop GPU | ONNX Runtime TensorRT | FP16 |  |  |  |  |  |  |  |
