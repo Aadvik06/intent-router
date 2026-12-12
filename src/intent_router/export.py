@@ -68,7 +68,7 @@ def export(checkpoint: Path, out_path: Path, opset: int, max_length: int) -> Non
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with torch.inference_mode():
         torch.onnx.export(
-            LogitsOnly(model),
+            LogitsOnly(model).eval(),  # wrapper starts in training mode; eval to match the model
             args,
             str(out_path),
             input_names=INPUT_NAMES,
