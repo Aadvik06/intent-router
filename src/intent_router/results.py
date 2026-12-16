@@ -23,7 +23,12 @@ MACHINES = {
 
 
 def git_commit() -> str:
-    """Short commit hash, plus '-dirty' if there are uncommitted changes."""
+    """Short commit hash, plus '-dirty' if there are uncommitted changes.
+
+    Changes inside benchmarks/results/ do not count. Result files are outputs, not code: when
+    several benchmarks run back to back, the first run's new file would otherwise mark every
+    later run as dirty, even though the code that produced them is unchanged.
+    """
 
     def run(*args: str) -> str:
         return subprocess.run(
@@ -32,7 +37,9 @@ def git_commit() -> str:
 
     try:
         commit = run("rev-parse", "--short", "HEAD")
-        dirty = bool(run("status", "--porcelain"))
+        results = RESULTS_DIR.relative_to(REPO_ROOT).as_posix()
+        # ":(exclude)" is a git pathspec: every path in the repo except the results folder.
+        dirty = bool(run("status", "--porcelain", "--", ".", f":(exclude){results}"))
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
     return f"{commit}-dirty" if dirty else commit
