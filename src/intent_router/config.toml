@@ -48,6 +48,7 @@ opset = 18
 [quantize]
 # Settings for python -m intent_router.quantize (M4, D-7). ONNX Runtime's defaults
 # (per_channel = false, op_types = [] meaning its default list) failed the 99% parity rule;
-# the setting below is chosen on validation by `--select`, using the rule written in D-7.
+# `--select` scored the D-7 candidates on validation and none reached 99%, so these stay at
+# the defaults and INT8 is reported as failing parity (D-7).
 per_channel = false
 op_types = []

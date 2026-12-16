@@ -26,6 +26,13 @@ from intent_router.parity import check, compare, file_sha256, load_reference, re
 from intent_router.results import MACHINES, write_result
 
 PACKAGES = ["torch", "transformers", "tokenizers", "numpy", "scikit-learn"]
+# Engine versions recorded per backend. Both ONNX Runtime packages are listed: the CPU one
+# (M1) and the GPU one (WSL) install under different names, and the other shows "not installed".
+ENGINE_PACKAGES = {
+    "pytorch": [],
+    "onnxruntime": ["onnxruntime", "onnxruntime-gpu"],
+    "openvino": ["openvino"],
+}
 DRY_RUN = {"warmup": 2, "min_iterations": 5, "min_seconds": 0.0, "repeats": 1}
 
 
@@ -47,6 +54,15 @@ def make_backend(args: argparse.Namespace, threads: int) -> Backend:
         return OnnxRuntimeBackend(
             REPO_ROOT / cfg["export"]["dir"] / onnx_files[args.precision], device=args.device,
             precision=args.precision, threads=threads, max_length=cfg["model"]["max_seq_length"],
+        )  # fmt: skip
+    if args.backend == "openvino":
+        from intent_router.backends.openvino import OpenVinoBackend
+
+        if args.device != "cpu" or args.precision != "fp32":
+            raise SystemExit("the OpenVINO backend runs on the CPU in FP32 only")
+        return OpenVinoBackend(
+            REPO_ROOT / cfg["export"]["dir"] / cfg["export"]["fp32"], threads=threads,
+            max_length=cfg["model"]["max_seq_length"],
         )  # fmt: skip
     raise SystemExit(f"unknown backend {args.backend!r}")
 
@@ -94,7 +110,7 @@ def parity_against_reference(logits, test, precision: str) -> dict[str, Any] | N
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--backend", required=True, choices=["pytorch", "onnxruntime"])
+    parser.add_argument("--backend", required=True, choices=sorted(ENGINE_PACKAGES))
     parser.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
     parser.add_argument("--precision", default="fp32", choices=["fp32", "fp16", "int8"])
     parser.add_argument("--machine", required=True, choices=sorted(MACHINES))
@@ -167,7 +183,8 @@ def main() -> None:
         "gpu_state": {"before": gpu_before, "after_batch_size": probes} if gpu_before else None,
         **timing,
     }
-    path = write_result("benchmark", args.machine, backend.name, backend.precision, body, PACKAGES)
+    path = write_result("benchmark", args.machine, backend.name, backend.precision, body,
+                        PACKAGES + ENGINE_PACKAGES[args.backend])  # fmt: skip
     print(f"\nWrote {path}")
 
 

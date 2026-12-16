@@ -108,7 +108,7 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 **Decision:**
 1. Every backend implements `load()`, `prepare(texts) -> inputs` (tokenization, dynamic padding) and `run(inputs) -> logits`. `run()` returns the logits as a NumPy array in CPU memory, so the timer stops only after the result is really available, on CPU and GPU alike.
 2. PyTorch FP16 inference uses `model.half()` (every weight and activation in FP16), recorded as `settings.fp16_method = "half"`. Training used `autocast`; inference does not need its FP32 safety net, and `half()` is the usual inference choice.
-3. Backend names in result files: `pytorch` (CPU), `pytorch-cuda` (NVIDIA GPU). Later backends follow the same pattern (for example `onnxruntime`, `onnxruntime-cuda`).
+3. Backend names in result files: `pytorch` (CPU), `pytorch-cuda` (NVIDIA GPU). Later backends follow the same pattern (for example `onnxruntime`, `onnxruntime-cuda`, `openvino`).
 4. Benchmark settings (batch sizes, warm-up, iterations, repeats, threads) live in `benchmarks/bench.toml`. The README results table sits between marker comments and is rewritten only by the table script.
 
 **Why:** `docs/BENCHMARKING.md` makes model-only time the main number and tokenize + model the second; a single `predict()` could not time them separately. Returning host memory makes "model only" mean the same thing for every engine (ONNX Runtime also returns host arrays by default). The names match the README table rows.
@@ -124,7 +124,7 @@ A short log of what was decided and why. Add a new entry (or mark an old one "Re
 ### D-19. M4 dependencies as extras; parity recorded in benchmark results (Dec 12 2026)
 
 **Decision:**
-1. New dependencies are optional extras in `pyproject.toml`, so each machine installs only what it runs: `onnx` (`onnx`, `onnxscript`: export and checks, both machines), `cpu` (`onnxruntime`, `openvino`: the M1), `gpu` (`onnxruntime-gpu`, later `tensorrt`: WSL on the RTX 4050). Versions are pinned once installed.
+1. New dependencies are optional extras in `pyproject.toml`, so each machine installs only what it runs: `onnx` (`onnx`, `onnxscript`: export and checks, both machines), `cpu` (`onnxruntime`: the M1), `openvino` (`openvino`: benchmarked on the M1, also installed in WSL for parity; own extra so it can sit next to `onnxruntime-gpu`; split out Dec 12 2026, owner approved), `gpu` (`onnxruntime-gpu`, later `tensorrt`: WSL on the RTX 4050). Versions are pinned once installed.
 2. Parity is part of every benchmark run: the benchmark compares the run's test-set logits with a saved PyTorch FP32 reference and writes a `parity` section (label agreement, max |logit difference|, pass/fail by the rule in `docs/BENCHMARKING.md`) into the same results file. No separate `parity` experiment type is added to D-12.
 3. The reference is PyTorch FP32 on the CPU over the full test set, made once by `python -m intent_router.reference` and saved in `models/reference/` (git-ignored). The CI subset in `tests/fixtures/` (D-13) is cut from it.
 

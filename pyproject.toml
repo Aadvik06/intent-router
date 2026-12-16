@@ -34,6 +34,12 @@ onnx = [
 cpu = [
     "onnxruntime==1.32.0",
 ]
+# OpenVINO (M4, D-19): the M1 benchmark; also installed in WSL for the parity test.
+# Separate from `cpu` so it can sit next to onnxruntime-gpu. Wheels for macOS arm64 and
+# Linux x86_64. Brings in openvino-telemetry (off unless you opt in: `opt_in_out --opt_out`).
+openvino = [
+    "openvino==2026.5.1",
+]
 # GPU inference engines (M4, D-19): WSL2 on the RTX 4050. Built for CUDA 13, the same as
 # torch 2.15; the cuda/cudnn extras reuse the NVIDIA libraries installed with torch.
 gpu = [

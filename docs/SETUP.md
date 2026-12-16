@@ -24,9 +24,19 @@ The fine-tuned checkpoint is not in git. It is copied from the RTX 4050 laptop t
 
 ```bash
 hf auth login   # a read token is enough on the Mac; never commit tokens
-hf download Aadvik06/intent-router-distilbert-banking77 --local-dir models/distilbert-banking77
+hf download Aadvik06/intent-router-distilbert-banking77 --local-dir models/distilbert-banking77 \
+    --exclude "onnx/*" --exclude "reference/*"
 shasum -a 256 models/distilbert-banking77/model.safetensors   # 128fbff9f11b9390... (M2 results file)
 pytest tests/test_reload.py   # reproduces the M2 test accuracy exactly
+```
+
+The ONNX files (M4) and the parity reference come from the same repo, made on the RTX 4050 laptop. Their folders in the repo match `models/`, so they land in `models/onnx/` and `models/reference/`:
+
+```bash
+MACOSX_DEPLOYMENT_TARGET=15.0 pip install -e ".[onnx,cpu,openvino]"
+hf download Aadvik06/intent-router-distilbert-banking77 --include "onnx/*" --include "reference/*" --local-dir models
+shasum -a 256 models/onnx/model.onnx models/onnx/model.int8.onnx   # compare with models/onnx/*_info.json
+pytest tests/test_backend_onnxruntime.py tests/test_backend_openvino.py -s   # parity on the M1
 ```
 
 Versions below are from the M3 results file `benchmarks/results/2026-12-12_0937_m1_benchmark_pytorch_fp32.json`.
@@ -39,7 +49,7 @@ Versions below are from the M3 results file `benchmarks/results/2026-12-12_0937_
 | transformers / tokenizers | 5.27.0 / 0.23.3 |
 | scikit-learn / numpy | 1.9.1 / 2.4.6 |
 | onnxruntime | 1.32.0 planned (`pip install -e ".[onnx,cpu]"`; the Apple Silicon wheel needs macOS 14+) |
-| openvino | (M4) |
+| openvino | 2026.5.1 planned (`pip install -e ".[onnx,cpu,openvino]"`); record the default CPU inference precision here after the first run (the ARM plug-in may default to FP16; the backend forces FP32) |
 | CMake | (M6) |
 
 ## Windows laptop with RTX 4050 (training, GPU benchmarks)
@@ -78,6 +88,7 @@ uv pip install -e ".[dev,analysis]"   # on Linux, torch from PyPI includes CUDA
 | onnx / onnxscript | 1.23.2 / 0.7.2 (`uv pip install -e ".[onnx]"`; this venv has no `pip`) |
 | onnxruntime-gpu | 1.32.0, built for CUDA 13 (`uv pip install -e ".[gpu]"`); CUDA provider loads with torch's CUDA 13.2 / cuDNN 9.26 libraries via `ort.preload_dlls()` |
 | cuDNN (bundled with torch) | 9.26.0.51 (`nvidia-cudnn-cu13`); also used by onnxruntime-gpu 1.32.0 |
+| openvino | 2026.5.1 (`uv pip install -e ".[openvino]"`), for the parity test only; default CPU inference precision on the i9-13900H is f32 |
 | M1 tests on Linux | 8 passed; ruff clean |
 | TensorRT | (M4) |
 
