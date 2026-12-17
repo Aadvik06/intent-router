@@ -31,7 +31,7 @@ Training a classifier is the easy part. This project is about **everything after
 
 ## Status
 
-🚧 **M0 (docs), M1 (environment and data), M2 (fine-tuning) and M3 (benchmark harness and PyTorch baseline) done; M4 (ONNX export and ONNX Runtime / OpenVINO / TensorRT backends) next.** The fine-tuned DistilBERT reaches **92.4% test accuracy** (macro-F1 0.924) on Banking77, trained on an RTX 4050 Laptop GPU ([results file](benchmarks/results/2026-12-10_1654_rtx4050_training_pytorch_fp16.json), [error analysis](docs/ERROR_ANALYSIS.md)). See [`docs/PLAN.md`](docs/PLAN.md) for milestones.
+🚧 **M0 (docs), M1 (environment and data), M2 (fine-tuning) and M3 (benchmark harness and PyTorch baseline) done; M4 (ONNX export and ONNX Runtime / OpenVINO / TensorRT backends) in progress: CPU and GPU rows measured, write-up and release still to do.** The fine-tuned DistilBERT reaches **92.4% test accuracy** (macro-F1 0.924) on Banking77, trained on an RTX 4050 Laptop GPU ([results file](benchmarks/results/2026-12-10_1654_rtx4050_training_pytorch_fp16.json), [error analysis](docs/ERROR_ANALYSIS.md)). See [`docs/PLAN.md`](docs/PLAN.md) for milestones.
 
 ## Results
 
@@ -45,14 +45,14 @@ Training a classifier is the easy part. This project is about **everything after
 | Apple M1 CPU | ONNX Runtime | INT8 | 64.2 | 2.38 | 4.55 | 177 | 1.02× | 0.9211 | **FAIL** (98.38% labels) | [json](benchmarks/results/2026-12-16_0957_m1_benchmark_onnxruntime_int8.json) |
 | Apple M1 CPU | OpenVINO | FP32 | 255.7 | 8.52 | 14.05 | 70 | 0.41× | 0.9240 | pass (100.00% labels) | [json](benchmarks/results/2026-12-16_1041_m1_benchmark_openvino_fp32.json) |
 | Apple M1 CPU | C++ ONNX Runtime | FP32 |  |  |  |  |  |  |  |  |
-| RTX 4050 Laptop GPU | PyTorch CUDA | FP32 | 255.6 | 2.38 | 4.45 | 1445 | 1.00× | 0.9240 | not recorded | [json](benchmarks/results/2026-12-11_2247_rtx4050_benchmark_pytorch-cuda_fp32.json) |
-| RTX 4050 Laptop GPU | PyTorch CUDA | FP16 | 127.8 | 2.34 | 4.48 | 4345 | 3.01× | 0.9240 | pass (100.00% labels) | [json](benchmarks/results/2026-12-12_1013_rtx4050_benchmark_pytorch-cuda_fp16.json) |
-| RTX 4050 Laptop GPU | ONNX Runtime CUDA | FP32 |  |  |  |  |  |  |  |  |
-| RTX 4050 Laptop GPU | ONNX Runtime CUDA | FP16 |  |  |  |  |  |  |  |  |
-| RTX 4050 Laptop GPU | ONNX Runtime TensorRT | FP16 |  |  |  |  |  |  |  |  |
+| RTX 4050 Laptop GPU | PyTorch CUDA | FP32 | 255.6 | 2.36 | 4.68 | 1451 | 1.00× | 0.9240 | pass (100.00% labels) | [json](benchmarks/results/2026-12-17_0031_rtx4050_benchmark_pytorch-cuda_fp32.json) |
+| RTX 4050 Laptop GPU | PyTorch CUDA | FP16 | 127.8 | 2.20 | 4.48 | 4444 | 3.06× | 0.9240 | pass (100.00% labels) | [json](benchmarks/results/2026-12-17_0036_rtx4050_benchmark_pytorch-cuda_fp16.json) |
+| RTX 4050 Laptop GPU | ONNX Runtime CUDA | FP32 | 255.7 | 1.91 | 2.33 | 1225 | 0.84× | 0.9240 | pass (100.00% labels) | [json](benchmarks/results/2026-12-17_0041_rtx4050_benchmark_onnxruntime-cuda_fp32.json) |
+| RTX 4050 Laptop GPU | ONNX Runtime CUDA | FP16 | 127.9 | 1.47 | 2.10 | 3810 | 2.63× | 0.9240 | pass (99.97% labels) | [json](benchmarks/results/2026-12-17_0047_rtx4050_benchmark_onnxruntime-cuda_fp16.json) |
+| RTX 4050 Laptop GPU | ONNX Runtime TensorRT | FP16 | 128.7 | 1.08 | 1.22 | 6420 | 4.42× | 0.9240 | pass (99.94% labels) | [json](benchmarks/results/2026-12-17_0052_rtx4050_benchmark_onnxruntime-tensorrt_fp16.json) |
 <!-- results-table:end -->
 
-Latency and throughput are **model only** (tokenization not included). End-to-end numbers (tokenize + model) are in each results file. Speedups compare batch-32 throughput with PyTorch FP32 on the same hardware (CPU rows with PyTorch on that CPU, GPU rows with PyTorch CUDA). The Parity column is label agreement with PyTorch FP32 on the CPU over the full test set (rules in `docs/BENCHMARKING.md`); a row marked **FAIL** was timed but does not count as working. Dynamic INT8 fails: no setting reached 99% on validation (`docs/DECISIONS.md`, D-7). The PyTorch rows were measured before parity was recorded.
+Latency and throughput are **model only** (tokenization not included). End-to-end numbers (tokenize + model) are in each results file. Speedups compare batch-32 throughput with PyTorch FP32 on the same hardware (CPU rows with PyTorch on that CPU, GPU rows with PyTorch CUDA). The Parity column is label agreement with PyTorch FP32 on the CPU over the full test set (rules in `docs/BENCHMARKING.md`); a row marked **FAIL** was timed but does not count as working. Dynamic INT8 fails: no setting reached 99% on validation (`docs/DECISIONS.md`, D-7).
 
 How these are measured: [`docs/BENCHMARKING.md`](docs/BENCHMARKING.md).
 
