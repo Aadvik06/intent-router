@@ -39,7 +39,7 @@ shasum -a 256 models/onnx/model.onnx models/onnx/model.int8.onnx   # compare wit
 pytest tests/test_backend_onnxruntime.py tests/test_backend_openvino.py -s   # parity on the M1
 ```
 
-Versions below are from the M3 results file `benchmarks/results/2026-12-12_0937_m1_benchmark_pytorch_fp32.json`.
+Versions below are from the M3 results file `benchmarks/results/2026-12-12_0937_m1_benchmark_pytorch_fp32.json`, and for onnxruntime and openvino from the M4 results files `benchmarks/results/2026-12-15_2245_m1_benchmark_onnxruntime_fp32.json` and `benchmarks/results/2026-12-16_1041_m1_benchmark_openvino_fp32.json`. onnx and onnxscript are not recorded in results files; their versions are the installed pins.
 
 | Tool | Version |
 |---|---|
@@ -48,8 +48,9 @@ Versions below are from the M3 results file `benchmarks/results/2026-12-12_0937_
 | torch | 2.15.0 (CPU) |
 | transformers / tokenizers | 5.27.0 / 0.23.3 |
 | scikit-learn / numpy | 1.9.1 / 2.4.6 |
-| onnxruntime | 1.32.0 planned (`pip install -e ".[onnx,cpu]"`; the Apple Silicon wheel needs macOS 14+) |
-| openvino | 2026.5.1 planned (`pip install -e ".[onnx,cpu,openvino]"`); record the default CPU inference precision here after the first run (the ARM plug-in may default to FP16; the backend forces FP32) |
+| onnx / onnxscript | 1.23.2 / 0.7.2 (`pip install -e ".[onnx]"`) |
+| onnxruntime | 1.32.0 (`pip install -e ".[onnx,cpu]"`; the Apple Silicon wheel needs macOS 14+) |
+| openvino | 2026.5.1 (`pip install -e ".[onnx,cpu,openvino]"`). Default CPU inference precision on the Apple M1 is **f16**, so without the hint an "FP32" run would really be FP16; the backend forces f32 and records both (`inference_precision`, `default_inference_precision`) |
 | CMake | (M6) |
 
 ## Windows laptop with RTX 4050 (training, GPU benchmarks)

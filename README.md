@@ -42,8 +42,8 @@ Training a classifier is the easy part. This project is about **everything after
 |---|---|---|---|---|---|---|---|---|---|---|
 | Apple M1 CPU | PyTorch | FP32 | 255.6 | 21.59 | 23.47 | 173 | 1.00× | 0.9240 | pass (100.00% labels) | [json](benchmarks/results/2026-12-15_2118_m1_benchmark_pytorch_fp32.json) |
 | Apple M1 CPU | ONNX Runtime | FP32 | 255.7 | 5.82 | 10.46 | 58 | 0.34× | 0.9240 | pass (100.00% labels) | [json](benchmarks/results/2026-12-15_2245_m1_benchmark_onnxruntime_fp32.json) |
-| Apple M1 CPU | ONNX Runtime | INT8 | 64.2 | 2.47 | 4.57 | 166 | 0.96× | 0.9211 | **FAIL** (98.38% labels) | [json](benchmarks/results/2026-12-15_2255_m1_benchmark_onnxruntime_int8.json) |
-| Apple M1 CPU | OpenVINO | FP32 | 255.7 | 8.44 | 13.10 | 82 | 0.47× | 0.9240 | pass (100.00% labels) | [json](benchmarks/results/2026-12-15_2341_m1_benchmark_openvino_fp32.json) |
+| Apple M1 CPU | ONNX Runtime | INT8 | 64.2 | 2.38 | 4.55 | 177 | 1.02× | 0.9211 | **FAIL** (98.38% labels) | [json](benchmarks/results/2026-12-16_0957_m1_benchmark_onnxruntime_int8.json) |
+| Apple M1 CPU | OpenVINO | FP32 | 255.7 | 8.52 | 14.05 | 70 | 0.41× | 0.9240 | pass (100.00% labels) | [json](benchmarks/results/2026-12-16_1041_m1_benchmark_openvino_fp32.json) |
 | Apple M1 CPU | C++ ONNX Runtime | FP32 |  |  |  |  |  |  |  |  |
 | RTX 4050 Laptop GPU | PyTorch CUDA | FP32 | 255.6 | 2.38 | 4.45 | 1445 | 1.00× | 0.9240 | not recorded | [json](benchmarks/results/2026-12-11_2247_rtx4050_benchmark_pytorch-cuda_fp32.json) |
 | RTX 4050 Laptop GPU | PyTorch CUDA | FP16 | 127.8 | 2.34 | 4.48 | 4345 | 3.01× | 0.9240 | pass (100.00% labels) | [json](benchmarks/results/2026-12-12_1013_rtx4050_benchmark_pytorch-cuda_fp16.json) |
