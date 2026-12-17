@@ -34,6 +34,13 @@ output_dir = "models/distilbert-banking77"
 # PyTorch FP32 logits on the full test set: the answer key every backend is compared with
 # (D-19). Made once by `python -m intent_router.reference`; git-ignored, like the checkpoint.
 reference = "models/reference/pytorch_fp32_test_logits.npz"
+# The CI subset (D-13): a fixed, seeded sample of the reference above, committed so CI can
+# check the ONNX FP32 model without PyTorch. Holds logits, labels and row IDs only, no text
+# (hard rule 5): CI reads the messages from Banking77 at the pinned revision. Made by
+# `python -m intent_router.subset`. The seed was fixed before looking at the sample.
+subset = "tests/fixtures/reference_subset.npz"
+subset_size = 200
+subset_seed = 42
 
 [export]
 # ONNX files (M4, D-4). Git-ignored; published as a pre-release (D-13).
@@ -46,6 +53,20 @@ fp16 = "model.fp16.onnx"
 # ONNX operator-set version: which operator definitions the file uses. 18 is the lowest the
 # PyTorch dynamo exporter supports and is read by ONNX Runtime, OpenVINO and TensorRT.
 opset = 18
+
+[release]
+# The public GitHub pre-release holding the ONNX files (D-13). CI downloads by this fixed tag
+# and refuses any file whose SHA-256 differs from the value here. If a model file changes,
+# publish a new tag and update the tag, these checksums and the CI subset in one change.
+repo = "Aadvik06/intent-router"
+tag = "model-v0.1"
+
+[release.sha256]
+"model.onnx" = "4951ef24dcff33b4d1c994809ae0eb19418f8ef8a2fbc9d68b59e9500453405f"
+"model.int8.onnx" = "93aff06117c6c35f21548f968370d81ef9a0c2aee3d680e9aafa97ec614b198e"
+"model.fp16.onnx" = "ab723b570e20d8486f79885431b69dcc399ab2572f957e6500ba762d30fda234"
+"tokenizer.json" = "2fc687b11de0bc1b3d8348f92e3b49ef1089a621506c7661fbf3248fcd54947e"
+"tokenizer_config.json" = "aa11a4303b6d41e157a963ebc8bdde9ce8bb8706124385d2fe5c8be1b1fc7187"
 
 [tensorrt]
 # ONNX Runtime's TensorRT execution provider (M4 step 7). TensorRT gets the FP32 model.onnx
