@@ -30,9 +30,10 @@ PACKAGES = ["torch", "transformers", "tokenizers", "numpy", "scikit-learn"]
 # (M1) and the GPU one (WSL) install under different names, and the other shows "not installed".
 ENGINE_PACKAGES = {
     "pytorch": [],
-    "onnxruntime": ["onnxruntime", "onnxruntime-gpu"],
+    "onnxruntime": ["onnxruntime", "onnxruntime-gpu", "tensorrt-cu13"],
     "openvino": ["openvino"],
 }
+GPU_DEVICES = ("cuda", "tensorrt")
 DRY_RUN = {"warmup": 2, "min_iterations": 5, "min_seconds": 0.0, "repeats": 1}
 
 
@@ -40,6 +41,8 @@ def make_backend(args: argparse.Namespace, threads: int) -> Backend:
     cfg = load_config()
     checkpoint = REPO_ROOT / cfg["training"]["output_dir"]
     if args.backend == "pytorch":
+        if args.device == "tensorrt":
+            raise SystemExit("--device tensorrt is for --backend onnxruntime")
         return PyTorchBackend(
             checkpoint, device=args.device, precision=args.precision, threads=threads,
             max_length=cfg["model"]["max_seq_length"],
@@ -48,12 +51,20 @@ def make_backend(args: argparse.Namespace, threads: int) -> Backend:
         # Imported here so machines without ONNX Runtime can still run the PyTorch benchmark.
         from intent_router.backends.onnxruntime import OnnxRuntimeBackend
 
-        onnx_files = {"fp32": cfg["export"]["fp32"], "int8": cfg["export"]["int8"]}
+        onnx_files = {p: cfg["export"][p] for p in ("fp32", "fp16", "int8")}
+        if args.device == "tensorrt":
+            if args.precision != "fp16":
+                raise SystemExit("the TensorRT backend runs FP16 only (--precision fp16)")
+            # TensorRT gets the FP32 file and makes its own FP16 engine.
+            onnx_files["fp16"] = cfg["export"]["fp32"]
+        elif args.precision == "fp16" and args.device != "cuda":
+            raise SystemExit("FP16 ONNX runs on the GPU only (--device cuda)")
         if args.precision not in onnx_files:
             raise SystemExit(f"no ONNX file for precision {args.precision!r} yet")
         return OnnxRuntimeBackend(
             REPO_ROOT / cfg["export"]["dir"] / onnx_files[args.precision], device=args.device,
             precision=args.precision, threads=threads, max_length=cfg["model"]["max_seq_length"],
+            tensorrt=cfg.get("tensorrt"),
         )  # fmt: skip
     if args.backend == "openvino":
         from intent_router.backends.openvino import OpenVinoBackend
@@ -111,14 +122,14 @@ def parity_against_reference(logits, test, precision: str) -> dict[str, Any] | N
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--backend", required=True, choices=sorted(ENGINE_PACKAGES))
-    parser.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
+    parser.add_argument("--device", default="cpu", choices=["cpu", "cuda", "tensorrt"])
     parser.add_argument("--precision", default="fp32", choices=["fp32", "fp16", "int8"])
     parser.add_argument("--machine", required=True, choices=sorted(MACHINES))
     parser.add_argument("--threads", type=int, help="CPU threads (default: bench.toml)")
     parser.add_argument("--dry-run", action="store_true", help="quick check, writes no file")
     args = parser.parse_args()
 
-    if args.device == "cuda" and not torch.cuda.is_available():
+    if args.device in GPU_DEVICES and not torch.cuda.is_available():
         raise SystemExit("--device cuda asked for, but no CUDA GPU is available")
 
     bench_cfg = load_bench_config()
@@ -132,9 +143,9 @@ def main() -> None:
     texts, labels = list(test["text"]), list(test["label"])
 
     print(f"Benchmarking {backend.name} {backend.precision} on {MACHINES[args.machine]}")
-    gpu_before = gpu_state() if args.device == "cuda" else None
+    gpu_before = gpu_state() if args.device in GPU_DEVICES else None
     timing = run_benchmark(
-        backend, texts, settings, probe=gpu_state if args.device == "cuda" else None
+        backend, texts, settings, probe=gpu_state if args.device in GPU_DEVICES else None
     )
     probes = timing.pop("probes")
 
@@ -145,12 +156,15 @@ def main() -> None:
 
     print(f"\n{backend.name} {backend.precision}: accuracy {metrics['accuracy']:.4f}, "
           f"macro-F1 {metrics['macro_f1']:.4f}")  # fmt: skip
-    print("batch  model-only p50 / p95 (ms)   end-to-end p50 (ms)   model-only msgs/s")
+    print("batch  model-only p50 / p95 (ms)   end-to-end p50 (ms)   model-only msgs/s"
+          "   padded / real tokens")  # fmt: skip
     for bs, lat in timing["latency_ms"].items():
         e2e = timing["end_to_end"]["latency_ms"][bs]
         tput = timing["throughput_msgs_per_s"][bs]
+        tok = timing["tokens"][bs]
+        pad = f"{tok['padded_per_batch']:.0f} / {tok['real_per_batch']:.0f}" if tok else "-"
         print(f"{bs:>5}  {lat['p50']:10.3f} / {lat['p95']:<10.3f}  {e2e['p50']:16.3f}"
-              f"  {tput:18.1f}")  # fmt: skip
+              f"  {tput:18.1f}   {pad:>20}")  # fmt: skip
 
     if parity is not None:
         verdict = "PASS" if parity["passed"] else "FAIL"

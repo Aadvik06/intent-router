@@ -20,6 +20,7 @@ from intent_router.bench.harness import (
     run_benchmark,
     summarize,
     time_calls,
+    token_counts,
 )
 from intent_router.config import load_bench_config
 from intent_router.stats import median
@@ -211,3 +212,18 @@ def test_accuracy_pass_keeps_message_order():
     assert metrics["num_messages"] == len(TEXTS)
     assert logits.shape == (len(TEXTS), 3)
     assert list(logits.argmax(axis=1)) == labels
+
+
+def test_token_counts_read_the_attention_mask():
+    prepared = [
+        {"attention_mask": np.array([[1, 1, 1, 0], [1, 1, 1, 1]])},  # 7 real of 8
+        {"attention_mask": np.array([[1, 1], [1, 0]])},  # 3 real of 4
+    ]
+    counts = token_counts(prepared)
+    assert counts == {
+        "real_per_batch": 5.0,
+        "padded_per_batch": 6.0,
+        "mean_padded_length": 3.0,
+        "padded_over_real": 1.2,
+    }
+    assert token_counts([["text-0"]]) is None  # the fake backend has no attention mask

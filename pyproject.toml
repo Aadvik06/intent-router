@@ -44,6 +44,9 @@ openvino = [
 # torch 2.15; the cuda/cudnn extras reuse the NVIDIA libraries installed with torch.
 gpu = [
     "onnxruntime-gpu[cuda,cudnn]==1.32.0",
+    # TensorRT for the TensorRT execution provider. ONNX Runtime 1.32 links libnvinfer.so.10,
+    # so it needs TensorRT 10.x (11.x does not load); 10.16 is the newest 10.x for CUDA 13.
+    "tensorrt-cu13==10.16.1.11",
 ]
 # Charts for error analysis (M2) and profiling (M5). Not needed to run or serve the model.
 analysis = [

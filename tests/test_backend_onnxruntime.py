@@ -20,11 +20,18 @@ from intent_router.parity import check, compare, load_reference, reference_path 
 CFG = load_config()
 ONNX_FILE = REPO_ROOT / CFG["export"]["dir"] / CFG["export"]["fp32"]
 INT8_FILE = REPO_ROOT / CFG["export"]["dir"] / CFG["export"]["int8"]
+FP16_FILE = REPO_ROOT / CFG["export"]["dir"] / CFG["export"]["fp16"]
 pytestmark = pytest.mark.skipif(
     not ONNX_FILE.exists() or not reference_path().exists(),
     reason="needs models/onnx/model.onnx and the parity reference",
 )
 DEVICES = ["cpu"] + (["cuda"] if "CUDAExecutionProvider" in ort.get_available_providers() else [])
+try:
+    import tensorrt_libs  # noqa: F401
+
+    HAS_TENSORRT = "cuda" in DEVICES
+except ImportError:
+    HAS_TENSORRT = False
 
 
 def test_rejects_unknown_device():
@@ -71,3 +78,35 @@ def test_int8_parity_with_pytorch_on_full_test_set():
     comparison = compare(logits, load_reference(reference_path())["logits"])
     print(f"ONNX Runtime INT8 cpu: {comparison}, accuracy {metrics['accuracy']:.6f}")
     assert check(comparison, "int8")["passed"], comparison
+
+
+@pytest.mark.skipif(
+    "cuda" not in DEVICES or not FP16_FILE.exists(),
+    reason="needs a GPU and models/onnx/model.fp16.onnx (python -m intent_router.fp16)",
+)
+def test_fp16_parity_with_pytorch_on_full_test_set():
+    """FP16 rule: at least 99% label agreement with PyTorch FP32 (docs/BENCHMARKING.md).
+    CUDA only: FP16 is the GPU precision here."""
+    backend = OnnxRuntimeBackend(FP16_FILE, device="cuda", precision="fp16", threads=4)
+    backend.load()
+    test = load_splits()["test"]
+    metrics, logits = accuracy_pass(backend, list(test["text"]), list(test["label"]))
+    comparison = compare(logits, load_reference(reference_path())["logits"])
+    print(f"ONNX Runtime FP16 cuda: {comparison}, accuracy {metrics['accuracy']:.6f}")
+    assert check(comparison, "fp16")["passed"], comparison
+
+
+@pytest.mark.skipif(not HAS_TENSORRT, reason="needs a GPU and TensorRT (the gpu extra)")
+def test_tensorrt_fp16_parity_with_pytorch_on_full_test_set():
+    """TensorRT EP, FP16 engine built from the FP32 file: the FP16 rule (at least 99% labels).
+    The first run builds the engine (minutes); later runs load it from the cache."""
+    backend = OnnxRuntimeBackend(
+        ONNX_FILE, device="tensorrt", precision="fp16", threads=4, tensorrt=CFG["tensorrt"]
+    )
+    backend.load()
+    assert backend.settings()["providers_in_use"][0] == "TensorrtExecutionProvider"
+    test = load_splits()["test"]
+    metrics, logits = accuracy_pass(backend, list(test["text"]), list(test["label"]))
+    comparison = compare(logits, load_reference(reference_path())["logits"])
+    print(f"ONNX Runtime TensorRT fp16: {comparison}, accuracy {metrics['accuracy']:.6f}")
+    assert check(comparison, "fp16")["passed"], comparison

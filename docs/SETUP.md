@@ -91,7 +91,7 @@ uv pip install -e ".[dev,analysis]"   # on Linux, torch from PyPI includes CUDA
 | cuDNN (bundled with torch) | 9.26.0.51 (`nvidia-cudnn-cu13`); also used by onnxruntime-gpu 1.32.0 |
 | openvino | 2026.5.1 (`uv pip install -e ".[openvino]"`), for the parity test only; default CPU inference precision on the i9-13900H is f32 |
 | M1 tests on Linux | 8 passed; ruff clean |
-| TensorRT | (M4) |
+| TensorRT | 10.16.1.11 (`tensorrt-cu13`, in the `gpu` extra). 10.x because ONNX Runtime 1.32 links `libnvinfer.so.10`. The backend imports `tensorrt_libs` to load it; without that ONNX Runtime falls back to CUDA |
 
 ### Windows native (M1 data work only, until WSL2 is installed)
 

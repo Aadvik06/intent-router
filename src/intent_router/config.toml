@@ -41,9 +41,27 @@ dir = "models/onnx"
 fp32 = "model.onnx"
 # Dynamic INT8 quantization of the FP32 file (M4, D-7): python -m intent_router.quantize
 int8 = "model.int8.onnx"
+# FP16 copy of the FP32 file for the GPU (M4 step 7): python -m intent_router.fp16
+fp16 = "model.fp16.onnx"
 # ONNX operator-set version: which operator definitions the file uses. 18 is the lowest the
 # PyTorch dynamo exporter supports and is read by ONNX Runtime, OpenVINO and TensorRT.
 opset = 18
+
+[tensorrt]
+# ONNX Runtime's TensorRT execution provider (M4 step 7). TensorRT gets the FP32 model.onnx
+# with FP16 enabled and decides itself where FP16 is safe.
+# Built engines are cached here (git-ignored), so the build of a few minutes runs once.
+# Delete the folder after changing the model, ONNX Runtime or TensorRT.
+cache_dir = "models/trt_cache"
+# Shape profile: the engine is built for inputs from min to max (batch x tokens) and tuned
+# for opt. Max covers the benchmark's largest batch (32) at the longest input (max_seq_length);
+# opt is a round number in that range, not tuned on any data.
+min_batch = 1
+opt_batch = 32
+max_batch = 32
+min_tokens = 1
+opt_tokens = 64
+# Inputs outside this range (more than 32 messages per call) fail: raise max_batch first.
 
 [quantize]
 # Settings for python -m intent_router.quantize (M4, D-7). ONNX Runtime's defaults

@@ -154,11 +154,13 @@ def run_benchmark(
     raw: dict[str, dict[str, list]] = {mode: {} for mode in modes}
     reported: dict[str, dict[str, dict]] = {mode: {} for mode in modes}
     probes: dict[str, Any] = {}
+    tokens: dict[str, Any] = {}
 
     for batch_size in settings.batch_sizes:
         batches = make_batches(texts, batch_size, settings.shuffle_seed)
         # Tokenize once up front, so the model-only timing contains no tokenization at all.
         prepared = [backend.prepare(batch) for batch in batches]
+        tokens[str(batch_size)] = token_counts(prepared)
         runs = {mode: [] for mode in modes}
         for repeat in range(1, settings.repeats + 1):
             for mode, fn, items in (
@@ -193,8 +195,32 @@ def run_benchmark(
         "load_seconds": load_seconds,
         **tables("model_only"),  # the main numbers, as in docs/BENCHMARKING.md
         "end_to_end": tables("end_to_end"),
+        # Real vs padded tokens per batch size: the work the model actually did.
+        "tokens": tokens,
         "raw": raw,
         "probes": probes,
+    }
+
+
+def token_counts(prepared: Sequence[Any]) -> dict[str, float] | None:
+    """Real vs padded tokens per batch, averaged over the batches of one batch size.
+
+    Each batch is padded to its longest message, so bigger batches compute more padding.
+    Read from the attention mask the model actually receives (1 = real token, 0 = padding).
+    Returns None for inputs without an attention mask (for example the test fake backend).
+    """
+    if not prepared or not isinstance(prepared[0], dict) or "attention_mask" not in prepared[0]:
+        return None
+    real = [int(item["attention_mask"].sum()) for item in prepared]
+    shapes = [tuple(item["attention_mask"].shape) for item in prepared]
+    padded = [rows * length for rows, length in shapes]
+    real_mean = sum(real) / len(real)
+    padded_mean = sum(padded) / len(padded)
+    return {
+        "real_per_batch": round(real_mean, 1),
+        "padded_per_batch": round(padded_mean, 1),
+        "mean_padded_length": round(sum(length for _, length in shapes) / len(shapes), 1),
+        "padded_over_real": round(padded_mean / real_mean, 3),
     }
 
 

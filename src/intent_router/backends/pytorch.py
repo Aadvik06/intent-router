@@ -7,6 +7,7 @@ One class, two settings:
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,12 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from intent_router.backends.base import Backend
 from intent_router.config import REPO_ROOT
+
+
+def blas_library() -> str:
+    """BLAS_INFO from PyTorch's build settings, for example "accelerate" or "mkl"."""
+    match = re.search(r"BLAS_INFO=([^,\s]+)", torch.__config__.show())
+    return match.group(1) if match else "unknown"
 
 
 class PyTorchBackend(Backend):
@@ -90,6 +97,9 @@ class PyTorchBackend(Backend):
             "threads": torch.get_num_threads(),
             "fp16_method": "half" if self.precision == "fp16" else None,
             "tf32": False,
+            # The matrix-maths library PyTorch was built with (Accelerate on macOS, MKL on
+            # x86 Linux). It decides CPU speed at large batch sizes.
+            "blas": blas_library(),
             "max_seq_length": self.max_length,
             "checkpoint_file_mib": round(weights.stat().st_size / 2**20, 1),
         }

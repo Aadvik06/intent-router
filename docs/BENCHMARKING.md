@@ -7,7 +7,7 @@ Every speed or accuracy number in this repo must follow these rules. If a run br
 - **Latency**, per call to `predict()`: p50, p95, p99 in milliseconds, for batch sizes **1, 8 and 32**.
 - **Throughput**: messages per second at each batch size.
 - **Accuracy and macro-F1** on the official test set (3,080 messages).
-- **Model size** in MiB (1 MiB = 1,048,576 bytes): the size of the weights as run (`model_size_mib`). For PyTorch FP16 that is half the FP32 checkpoint file, because the weights are converted when loaded; for ONNX files it is the file size.
+- **Model size** in MiB (1 MiB = 1,048,576 bytes): the size of the weights as run (`model_size_mib`). For PyTorch FP16 that is half the FP32 checkpoint file, because the weights are converted when loaded; for ONNX files it is the file size; for TensorRT it is the size of the built engine.
 - **Server metrics** (M7): requests/second and p50/p95/p99 end-to-end latency at several concurrency levels. Record whether the server ran natively or in Docker (`"run_mode"`); Docker on macOS runs inside a Linux VM, so the two are not comparable.
 
 Be explicit about what is timed: **tokenization included or not**. Report "model only" as the main number and "end-to-end (tokenize + model)" as a second number.
@@ -17,6 +17,7 @@ Be explicit about what is timed: **tokenization included or not**. Report "model
 - Use **real test-set messages**, not random tokens.
 - Batches are built from a fixed, seeded shuffle of the test set, so every backend sees the same inputs in the same order.
 - Default padding: dynamic (to the longest message in the batch). The fixed-length-128 comparison is a separate, labelled experiment.
+- Every benchmark file records the real and padded tokens per batch for each batch size (`tokens`), read from the attention mask the model receives. Bigger batches carry more padding, so throughput across batch sizes is read together with these counts.
 
 ## Procedure
 
@@ -30,7 +31,8 @@ Be explicit about what is timed: **tokenization included or not**. Report "model
 ## Environment control
 
 - **Threads:** fix the thread count and record it (for example 4 threads on the M1; set `intra_op_num_threads` for ONNX Runtime, `torch.set_num_threads` for PyTorch, and the matching setting for OpenVINO). Compare backends at the same thread count.
-- **M1:** plugged in to power, other heavy apps closed, Low Power Mode off.
+- **Matrix-maths library:** PyTorch results record the BLAS library PyTorch was built with (`settings.blas`: `accelerate` on macOS, `mkl` on x86 Linux). It largely decides CPU speed at large batch sizes.
+- **M1:** plugged in to power, other heavy apps closed, Low Power Mode off. The MacBook Air has no fan and slows down when hot: let it cool for a few minutes between runs, and check that the three repeats' p50s do not climb steadily (`raw`).
 - **RTX 4050 laptop:** plugged in, best-performance power mode, note the GPU clock/temperature if possible (laptop GPUs slow down when hot). Let the GPU cool between long runs.
 - Never publish timings from CI runners or Colab CPU.
 
@@ -38,7 +40,8 @@ Be explicit about what is timed: **tokenization included or not**. Report "model
 
 - **PyTorch FP16:** record the method in `settings.fp16_method`: `"half"` (`model.half()`, everything FP16) or `"autocast"` (`torch.autocast`, some ops kept in FP32).
 - **OpenVINO FP32:** set the inference precision hint to FP32 explicitly and record it in `settings.inference_precision`. The ARM CPU plugin may default to FP16, which would make an "FP32" run not actually FP32. Check the default for the installed version.
-- **ONNX Runtime FP16:** record how the `.onnx` file was converted to FP16 (tool and options).
+- **ONNX Runtime FP16:** record how the `.onnx` file was converted to FP16 (tool and options): `settings.fp16_conversion`, copied from `fp16_info.json`.
+- **TensorRT:** the engine is built at load time, outside the timed calls, for a fixed shape profile, so it is never rebuilt during timing; record the TensorRT version, all provider options and whether a cached engine was used (`settings.tensorrt_options`, `engine_cache_existed`). If TensorRT cannot load, ONNX Runtime silently falls back to CUDA or the CPU: the backend refuses to run unless TensorRT is the first provider in use.
 - **No TF32 in FP32 GPU runs:** PyTorch and the ONNX Runtime CUDA provider must run FP32 matrix maths in true FP32. The CUDA provider enables TF32 by default (`use_tf32`); the backend turns it off and records `settings.tf32`. With TF32 on, FP32 logits differed from PyTorch by up to 8.15e-3 on the RTX 4050 (parity limit 1e-3).
 
 ## Parity tolerances
@@ -86,6 +89,7 @@ Each file contains at least the fields below. Training and load-test files keep 
   "throughput_msgs_per_s": {"1": 0.0},
   "end_to_end": {"latency_ms": {}, "throughput_msgs_per_s": {}},
   "gpu_state": {"before": {}, "after_batch_size": {"1": {}}},
+  "tokens": {"32": {"real_per_batch": 0.0, "padded_per_batch": 0.0, "mean_padded_length": 0.0, "padded_over_real": 0.0}},
   "raw": {"model_only": {"1": [{"calls": 0, "mean": 0.0, "percentiles_ms": ["p0", "...", "p100"]}]}, "end_to_end": {}}
 }
 ```
