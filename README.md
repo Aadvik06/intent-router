@@ -31,7 +31,7 @@ Training a classifier is the easy part. This project is about **everything after
 
 ## Status
 
-🚧 **M0 (docs), M1 (environment and data), M2 (fine-tuning) and M3 (benchmark harness and PyTorch baseline) done; M4 (ONNX export and ONNX Runtime / OpenVINO / TensorRT backends) measured on both machines and published as pre-release `model-v0.1`; final review pending.** The fine-tuned DistilBERT reaches **92.4% test accuracy** (macro-F1 0.924) on Banking77, trained on an RTX 4050 Laptop GPU ([results file](benchmarks/results/2026-12-10_1654_rtx4050_training_pytorch_fp16.json), [error analysis](docs/ERROR_ANALYSIS.md)). See [`docs/PLAN.md`](docs/PLAN.md) for milestones.
+🚧 **M0 (docs), M1 (environment and data), M2 (fine-tuning), M3 (benchmark harness and PyTorch baseline) and M4 (ONNX export and ONNX Runtime / OpenVINO / TensorRT backends, published as pre-release `model-v0.1`) done; M5 (profiling) next.** The fine-tuned DistilBERT reaches **92.4% test accuracy** (macro-F1 0.924) on Banking77, trained on an RTX 4050 Laptop GPU ([results file](benchmarks/results/2026-12-10_1654_rtx4050_training_pytorch_fp16.json), [error analysis](docs/ERROR_ANALYSIS.md)). See [`docs/PLAN.md`](docs/PLAN.md) for milestones.
 
 ## Results
 
