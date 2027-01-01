@@ -58,6 +58,8 @@ Write the docs, folder layout, `.gitignore`, license. No code.
 
 **DoD:** parity tests pass; results JSON for each backend; README table updated with real numbers; reference logits committed; pre-release published with checksums in the repo.
 
+**Outcome (Jan 1 2027, waiting for the owner's sign-off):** export in `src/intent_router/export.py` (`torch.onnx.export`, dynamo, opset 18, D-4), FP16 in `fp16.py`, INT8 in `quantize.py`, backends in `src/intent_router/backends/onnxruntime.py` and `openvino.py`. Parity on the full test set: ONNX Runtime CPU/CUDA and OpenVINO FP32 pass (100% labels); ONNX Runtime CUDA FP16 (99.97%) and TensorRT FP16 (99.94%) pass; dynamic INT8 fails (98.38% on the Apple M1 CPU; no validation setting reached 99%, D-7). Headline results (README table): on the RTX 4050 Laptop GPU, TensorRT FP16 reaches 4.42× PyTorch CUDA FP32's batch-32 throughput (6420 vs 1451 msgs/s); on the Apple M1 CPU, ONNX Runtime FP32 is 3.7× faster than PyTorch at batch 1 (5.81 vs 21.72 ms) but slower at batch 32 (70 vs 177 msgs/s). CI subset `tests/fixtures/reference_subset.npz` committed; pre-release `model-v0.1` published and checked by download (D-13). Optional OpenVINO INT8 via NNCF was not done. Carried to M5: padding and the ONNX Runtime CUDA batch-32 gap. Carried to M6: the checkpoint has no `vocab.txt`.
+
 ## [ ] M5. Profiling
 
 - ONNX Runtime built-in profiler on the M1: which operators take the most time (MatMul, attention, LayerNorm, etc.). A chart in `docs/` from the profile JSON.
